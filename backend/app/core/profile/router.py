@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.clock import utc_now
 from app.core.db import get_session
 from app.core.files import service as files
+from app.core.files.types import image_type
 from app.core.profile.schemas import ProfileReply
 
 MODULE = "profile"
@@ -25,19 +26,6 @@ router = APIRouter(prefix="/profile", tags=["profile"])
 
 SessionDep = Annotated[Session, Depends(get_session)]
 FolderDep = Annotated[Path, Depends(files.get_files_dir)]
-
-
-def image_type(data: bytes) -> tuple[str, str] | None:
-    """Decided by the file's first bytes, not by its name. No SVG: it can run code."""
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png", ".png"
-    if data.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg", ".jpg"
-    if data.startswith((b"GIF87a", b"GIF89a")):
-        return "image/gif", ".gif"
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp", ".webp"
-    return None
 
 
 @router.get("")

@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref, useTemplateRef } from 'vue'
+import TaskFiles from './TaskFiles.vue'
 
 const props = defineProps({
   // null when adding a new task
@@ -19,6 +20,8 @@ const form = reactive({
   tag: props.task?.tag ?? '',
   description: props.task?.description ?? '',
 })
+// Files chosen before the task exists.
+const pending = ref([])
 const error = ref('')
 const busy = ref(false)
 const dialog = useTemplateRef('dialog')
@@ -28,7 +31,7 @@ async function submit() {
   error.value = ''
   const total = Number(form.hours || 0) * 60 + Number(form.minutes || 0)
   try {
-    await props.save({
+    const data = {
       title: form.title,
       difficulty: form.difficulty,
       description: form.description,
@@ -36,7 +39,8 @@ async function submit() {
       tag: form.tag.trim() || null,
       due_date: form.due_date || null,
       due_time: form.due_date && form.due_time ? form.due_time : null,
-    })
+    }
+    await props.save(data, pending.value)
     emit('close')
   } catch (problem) {
     error.value = problem.message
@@ -96,6 +100,7 @@ onMounted(() => dialog.value.showModal())
         Description
         <textarea v-model="form.description" rows="3" maxlength="10000"></textarea>
       </label>
+      <TaskFiles v-model:pending="pending" :task-id="task?.id ?? null" />
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div class="actions">
         <button v-if="task" type="button" class="delete" @click="emit('remove', task)">
