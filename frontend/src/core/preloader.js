@@ -14,6 +14,11 @@ export function replay() {
   playing.value = true
 }
 
+// The desktop app asks for the opening again when it is opened after being closed.
+window.addEventListener('jhub-reopen', () => {
+  if (!calm()) replay()
+})
+
 // The doors between the PIN screen and the tools: null, 'closing' or 'opening'.
 export const doors = ref(null)
 // True while the tools page should make its entrance.
