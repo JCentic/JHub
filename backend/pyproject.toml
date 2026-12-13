@@ -1,0 +1,25 @@
+[project]
+name = "jhub-backend"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi[standard]>=0.168.0",
+    "sqlalchemy>=2.1.10",
+]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+extend-exclude = ["migrations"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]

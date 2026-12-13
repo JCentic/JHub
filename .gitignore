@@ -1,0 +1,22 @@
+.env
+.env.*
+
+# Planning docs, kept on this PC only
+/docs/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+
+# Data and logs
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.log
