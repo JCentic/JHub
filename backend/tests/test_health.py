@@ -31,6 +31,16 @@ def test_server_serves_built_screens(tmp_path):
     assert response.text == "<h1>JHub</h1>"
 
 
+def test_the_page_is_checked_for_a_newer_version(tmp_path):
+    # Without this the desktop window keeps showing old screens after an update.
+    (tmp_path / "index.html").write_text("<h1>JHub</h1>", encoding="utf-8")
+    client = TestClient(create_app(frontend_dist=tmp_path), base_url=BASE_URL)
+
+    response = client.get("/")
+
+    assert response.headers["cache-control"] == "no-cache"
+
+
 def test_other_host_names_are_refused(tmp_path):
     client = TestClient(
         create_app(frontend_dist=tmp_path), base_url="http://evil.example"
