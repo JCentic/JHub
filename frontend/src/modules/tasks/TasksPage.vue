@@ -7,6 +7,13 @@ import NextTask from './NextTask.vue'
 import TaskForm from './TaskForm.vue'
 import TaskRow from './TaskRow.vue'
 
+const props = defineProps({
+  // The Today view lists only what cannot wait.
+  todayOnly: { type: Boolean, default: false },
+})
+
+const URGENT = ['pinned', 'overdue', 'due_today']
+
 const tasks = ref([])
 const loaded = ref(false)
 const error = ref('')
@@ -17,8 +24,18 @@ const deleting = ref(null)
 // The last change, with a way to take it back.
 const notice = ref(null)
 
-const next = computed(() => tasks.value[0])
-const rest = computed(() => tasks.value.slice(1))
+const shown = computed(() =>
+  props.todayOnly
+    ? tasks.value.filter((task) => URGENT.includes(task.group) || task.warning)
+    : tasks.value,
+)
+const next = computed(() => shown.value[0])
+const rest = computed(() => shown.value.slice(1))
+const pinned = computed(() => tasks.value.filter((task) => task.group === 'pinned'))
+const emptyText = computed(() =>
+  tasks.value.length ? 'Nothing urgent. Go play.' : 'All clear. Go play.',
+)
+const placeInPins = (task) => pinned.value.findIndex((other) => other.id === task.id)
 const today = new Date().toLocaleDateString(undefined, {
   weekday: 'long',
   month: 'long',
@@ -46,6 +63,31 @@ async function change(action, text, undo) {
     return
   }
   await load()
+}
+
+async function reorder(action) {
+  try {
+    await action()
+  } catch (problem) {
+    error.value = problem.message
+    return
+  }
+  await load()
+}
+
+function togglePin(task) {
+  reorder(() => (task.pinned_position === null ? api.pinTask(task.id) : api.unpinTask(task.id)))
+}
+
+function moveUp(task) {
+  reorder(() => api.pinTask(task.id, placeInPins(task) - 1))
+}
+
+// Dropped on a pinned task it takes that place, otherwise it joins the end.
+function drop(id, target) {
+  if (id === target.id) return
+  const place = placeInPins(target)
+  reorder(() => api.pinTask(id, place === -1 ? null : place))
 }
 
 function finish(task) {
@@ -110,7 +152,7 @@ onUnmounted(() => {
 <template>
   <main>
     <div class="top">
-      <h1>{{ today }}</h1>
+      <h1>{{ todayOnly ? 'Today' : today }}</h1>
       <button class="pill pill-primary" @click="editing = {}">Add task</button>
     </div>
 
@@ -118,10 +160,16 @@ onUnmounted(() => {
       {{ error }} <button class="link" @click="load">Try again</button>
     </p>
     <p v-if="!loaded && !error">Loading…</p>
-    <p v-else-if="loaded && !next" class="empty head">All clear. Go play.</p>
+    <p v-else-if="loaded && !next" class="empty head">{{ emptyText }}</p>
 
     <template v-if="next">
-      <NextTask :task="next" @finish="finish" @edit="editing = { task: $event }" />
+      <NextTask
+        :task="next"
+        @finish="finish"
+        @edit="editing = { task: $event }"
+        @pin="togglePin"
+        @drop="drop"
+      />
 
       <template v-if="rest.length">
         <h2>Next in line</h2>
@@ -130,8 +178,12 @@ onUnmounted(() => {
             v-for="task in rest"
             :key="task.id"
             :task="task"
+            :can-move-up="placeInPins(task) > 0"
             @finish="finish"
             @edit="editing = { task: $event }"
+            @pin="togglePin"
+            @up="moveUp"
+            @drop="drop"
           />
         </ul>
       </template>

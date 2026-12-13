@@ -21,3 +21,7 @@ export function addFile(id, file) {
   form.append('file', file)
   return request('POST', `${TASKS}/${id}/files`, form)
 }
+
+// No position means the end of the pinned tasks.
+export const pinTask = (id, position = null) => request('PUT', `${TASKS}/${id}/pin`, { position })
+export const unpinTask = (id) => request('DELETE', `${TASKS}/${id}/pin`)

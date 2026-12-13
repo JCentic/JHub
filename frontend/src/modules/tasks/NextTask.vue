@@ -1,16 +1,29 @@
 <script setup>
 import { computed } from 'vue'
 import { xpGain } from '../../core/xp'
+import { allowDrop, draggedId, startDrag } from './drag'
 import { keyFigure, reason } from './format'
 
 const props = defineProps({ task: { type: Object, required: true } })
-defineEmits(['finish', 'edit'])
+const emit = defineEmits(['finish', 'edit', 'pin', 'drop'])
+
+function dropped(event) {
+  const id = draggedId(event)
+  if (id !== null) emit('drop', id, props.task)
+}
 
 const figure = computed(() => keyFigure(props.task))
 </script>
 
 <template>
-  <section class="next" aria-label="Do this now">
+  <section
+    class="next"
+    aria-label="Do this now"
+    draggable="true"
+    @dragstart="startDrag($event, task)"
+    @dragover="allowDrop"
+    @drop="dropped"
+  >
     <div class="text">
       <div>Do this now</div>
       <button class="title head" :title="`Edit ${task.title}`" @click="$emit('edit', task)">
@@ -19,6 +32,9 @@ const figure = computed(() => keyFigure(props.task))
       <p>{{ reason(task) }}</p>
       <button class="pill finish" @click="$emit('finish', task)">
         Finish it<template v-if="xpGain(task.xp)">, +{{ xpGain(task.xp) }} XP</template>
+      </button>
+      <button class="pill pin" @click="$emit('pin', task)">
+        {{ task.pinned_position !== null ? 'Unpin' : 'Pin' }}
       </button>
     </div>
     <div class="figure">
@@ -59,6 +75,12 @@ p {
 .finish {
   background: #fff;
   color: #12307a;
+}
+
+.pin {
+  margin-left: 8px;
+  background: rgb(0 0 0 / 25%);
+  color: #fff;
 }
 
 .next :focus-visible {
