@@ -2,6 +2,9 @@
 import { RouterView } from 'vue-router'
 import AppFrame from './core/AppFrame.vue'
 import { launch } from './core/launch'
+import OpeningDoors from './core/OpeningDoors.vue'
+import OpeningLoader from './core/OpeningLoader.vue'
+import { playing } from './core/preloader'
 import SignIn from './core/SignIn.vue'
 import { token } from './core/session'
 
@@ -23,6 +26,8 @@ const HOME = { to: '/', label: 'Home' }
     </Transition>
   </RouterView>
   <SignIn v-else />
+  <OpeningLoader v-if="playing" @done="playing = false" />
+  <OpeningDoors />
 </template>
 
 <style>
