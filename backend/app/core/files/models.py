@@ -20,3 +20,4 @@ class StoredFile(Base):
     content_type: Mapped[str] = mapped_column(String(100))
     size: Mapped[int]
     created_at: Mapped[datetime]  # UTC
+    deleted_at: Mapped[datetime | None]  # set while it is in the trash

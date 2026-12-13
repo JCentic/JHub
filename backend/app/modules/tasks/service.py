@@ -1,10 +1,14 @@
 """Task rules. The current time is passed in, so tests can fake it."""
 
 from datetime import date, datetime
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.files import service as files
+from app.core.files.models import StoredFile
+from app.core.files.types import document_type
 from app.core.settings.service import get_settings, save_settings
 from app.core.xp import service as xp
 from app.modules.tasks.models import Task
@@ -24,6 +28,14 @@ class TaskNotFound(Exception):
 
 
 class TimeWithoutDate(Exception):
+    pass
+
+
+class AttachmentNotFound(Exception):
+    pass
+
+
+class FileTypeRefused(Exception):
     pass
 
 
@@ -168,3 +180,61 @@ def restore_task(session: Session, task_id: int) -> Task:
     task.deleted_at = None
     session.commit()
     return task
+
+
+def list_attachments(session: Session, task_id: int) -> list[StoredFile]:
+    return files.list_for(session, MODULE, get_task(session, task_id).id)
+
+
+def add_attachment(
+    session: Session,
+    folder: Path,
+    task_id: int,
+    name: str,
+    data: bytes,
+    now: datetime,
+) -> StoredFile:
+    task = get_task(session, task_id)
+    # Checked first: a file cut off at the limit would look like a broken one.
+    if len(data) > files.MAX_BYTES:
+        raise files.FileTooLarge
+    kind = document_type(name, data)
+    if kind is None:
+        raise FileTypeRefused
+    content_type, suffix = kind
+    return files.add(
+        session,
+        folder,
+        MODULE,
+        task.id,
+        data=data,
+        original_name=name,
+        content_type=content_type,
+        suffix=suffix,
+        now=now,
+    )
+
+
+def get_attachment(
+    session: Session, task_id: int, file_id: int, *, deleted: bool = False
+) -> StoredFile:
+    task = get_task(session, task_id)
+    row = files.get(session, MODULE, task.id, file_id, deleted=deleted)
+    if row is None:
+        raise AttachmentNotFound
+    return row
+
+
+def remove_attachment(
+    session: Session, task_id: int, file_id: int, now: datetime
+) -> None:
+    """Move to the trash. The file stays on disk."""
+    get_attachment(session, task_id, file_id).deleted_at = now
+    session.commit()
+
+
+def restore_attachment(session: Session, task_id: int, file_id: int) -> StoredFile:
+    row = get_attachment(session, task_id, file_id, deleted=True)
+    row.deleted_at = None
+    session.commit()
+    return row

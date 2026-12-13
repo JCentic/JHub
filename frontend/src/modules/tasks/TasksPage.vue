@@ -79,11 +79,19 @@ async function undo() {
   await load()
 }
 
-async function save(data) {
+async function save(data, newFiles) {
   const task = editing.value.task
-  if (task) await api.updateTask(task.id, data)
-  else await api.createTask(data)
-  await load()
+  const saved = task ? await api.updateTask(task.id, data) : await api.createTask(data)
+  // From here it is an existing task, so trying again never makes a second one.
+  editing.value = { task: saved }
+  try {
+    while (newFiles.length) {
+      await api.addFile(saved.id, newFiles[0])
+      newFiles.shift()
+    }
+  } finally {
+    await load()
+  }
 }
 
 // The order changes as time passes, so reload now and then.

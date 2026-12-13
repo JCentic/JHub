@@ -76,6 +76,14 @@ class RankedTaskReply(TaskReply):
     xp: int | None = None
 
 
+class FileReply(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str = Field(validation_alias="original_name")
+    size: int
+
+
 class PinRequest(BaseModel):
     """Where to drop the task among the pinned ones. Left out means the end."""
 

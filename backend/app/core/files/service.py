@@ -29,7 +29,21 @@ def latest(session: Session, module: str, item_id: int) -> StoredFile | None:
     return session.scalar(query)
 
 
-def replace(
+def list_for(session: Session, module: str, item_id: int) -> list[StoredFile]:
+    return list(session.scalars(_of(module, item_id).order_by(StoredFile.id)))
+
+
+def get(
+    session: Session, module: str, item_id: int, file_id: int, *, deleted: bool = False
+) -> StoredFile | None:
+    """One file of this item. `deleted` looks in the trash instead."""
+    row = session.get(StoredFile, file_id)
+    if row is None or (row.module, row.item_id) != (module, item_id):
+        return None
+    return row if (row.deleted_at is not None) == deleted else None
+
+
+def add(
     session: Session,
     folder: Path,
     module: str,
@@ -41,16 +55,14 @@ def replace(
     suffix: str,
     now: datetime,
 ) -> StoredFile:
-    """Keep one file for this item. The one it replaces is removed for good."""
     if len(data) > MAX_BYTES:
         raise FileTooLarge
     folder.mkdir(parents=True, exist_ok=True)
-    old = list(session.scalars(_of(module, item_id)))
     new = StoredFile(
         module=module,
         item_id=item_id,
         stored_name=f"{uuid4().hex}{suffix}",
-        original_name=original_name[:255],
+        original_name=_clean(original_name),
         content_type=content_type,
         size=len(data),
         created_at=now,
@@ -59,19 +71,39 @@ def replace(
     path.write_bytes(data)
     try:
         session.add(new)
-        for row in old:
-            session.delete(row)
         session.commit()
     except Exception:
         path.unlink(missing_ok=True)
         raise
+    return new
+
+
+def replace(
+    session: Session, folder: Path, module: str, item_id: int, **details
+) -> StoredFile:
+    """Keep one file for this item. The one it replaces is removed for good."""
+    old = list_for(session, module, item_id)
+    new = add(session, folder, module, item_id, **details)
+    for row in old:
+        session.delete(row)
+    session.commit()
     # Only after the commit, so a failure never loses the file still in use.
     for row in old:
         (folder / row.stored_name).unlink(missing_ok=True)
     return new
 
 
+def _clean(name: str) -> str:
+    """The name to show and download as, without any folders."""
+    name = name.replace("\\", "/").rsplit("/", 1)[-1]
+    name = "".join(c for c in name if c.isprintable()).strip()
+    return name[-255:] or "file"
+
+
 def _of(module: str, item_id: int):
+    """The files of one item that are not in the trash."""
     return select(StoredFile).where(
-        StoredFile.module == module, StoredFile.item_id == item_id
+        StoredFile.module == module,
+        StoredFile.item_id == item_id,
+        StoredFile.deleted_at.is_(None),
     )
