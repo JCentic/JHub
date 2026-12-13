@@ -1,6 +1,7 @@
-<!-- Your pictures, each tool's settings, and reminders. -->
+<!-- Your pictures, each tool's settings, reminders and your PIN. -->
 <script setup>
 import { ref } from 'vue'
+import ChangePin from './ChangePin.vue'
 import { changePicture, loadPictures, pictures } from './profile'
 import ReminderStatus from './ReminderStatus.vue'
 
@@ -71,6 +72,11 @@ loadPictures().catch((problem) => (error.value = problem.message))
     <section>
       <h2>Reminders</h2>
       <ReminderStatus />
+    </section>
+
+    <section>
+      <h2>PIN</h2>
+      <ChangePin />
     </section>
   </main>
 </template>

@@ -63,26 +63,44 @@ def set_up(session: Session, pin: str, now: datetime) -> str:
 
 def login(session: Session, pin: str, now: datetime) -> str:
     with _login_lock:
-        account = session.get(Account, ACCOUNT_ID)
-        if account is None:
-            raise NotSetUp
-        if account.locked_until and now < account.locked_until:
-            raise Locked(account.locked_until)
-
-        if not _password_hash.verify(pin, account.pin_hash):
-            account.failed_attempts += 1
-            if account.failed_attempts >= MAX_ATTEMPTS:
-                account.failed_attempts = 0
-                account.locked_until = now + LOCK_TIME
-            session.commit()
-            if account.locked_until and now < account.locked_until:
-                raise Locked(account.locked_until)
-            raise WrongPin
-
-        account.failed_attempts = 0
-        account.locked_until = None
+        _check_pin(session, pin, now)
         session.execute(delete(Token).where(Token.expires_at <= now))
         return _new_token(session, now)
+
+
+def change_pin(
+    session: Session, current_pin: str, new_pin: str, token: str, now: datetime
+) -> None:
+    """Set a new PIN and sign out everywhere except the request asking."""
+    with _login_lock:
+        account = _check_pin(session, current_pin, now)
+        account.pin_hash = _password_hash.hash(new_pin)
+        session.execute(delete(Token).where(Token.token_hash != _hash_token(token)))
+        session.commit()
+
+
+def _check_pin(session: Session, pin: str, now: datetime) -> Account:
+    """Return the account if the PIN is right. Wrong tries count towards a lock."""
+    account = session.get(Account, ACCOUNT_ID)
+    if account is None:
+        raise NotSetUp
+    if account.locked_until and now < account.locked_until:
+        raise Locked(account.locked_until)
+
+    if not _password_hash.verify(pin, account.pin_hash):
+        account.failed_attempts += 1
+        if account.failed_attempts >= MAX_ATTEMPTS:
+            account.failed_attempts = 0
+            account.locked_until = now + LOCK_TIME
+        session.commit()
+        if account.locked_until and now < account.locked_until:
+            raise Locked(account.locked_until)
+        raise WrongPin
+
+    account.failed_attempts = 0
+    account.locked_until = None
+    session.commit()
+    return account
 
 
 def is_valid_token(session: Session, token: str, now: datetime) -> bool:
