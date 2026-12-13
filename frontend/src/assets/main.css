@@ -1,35 +1,117 @@
-@import './base.css';
-
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  font-weight: normal;
+/* Tokens and shared controls from docs/design.md. Dark is the v1 look. */
+:root {
+  --bg: #0d0e14;
+  --surface: #1a1c26;
+  --text: #f7f8fc;
+  --muted: #9da1b3;
+  --track: #2e3140;
+  --accent: #2c66e8;
+  --success: #2fd27a;
+  --warning: #ffa33a;
+  --danger: #ff5d6c;
+  --font-head: 'Nunito', system-ui, sans-serif;
+  --font-body: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: dark;
 }
 
-a,
-.green {
-  text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
+* {
+  box-sizing: border-box;
 }
 
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
-  }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/1.5 var(--font-body);
 }
 
-@media (min-width: 1024px) {
-  body {
-    display: flex;
-    place-items: center;
-  }
+h1,
+h2,
+.head {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
 
-  #app {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0 2rem;
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+
+button:active {
+  transform: scale(0.92);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.pill {
+  border-radius: 999px;
+  padding: 8px 24px;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 15px;
+  background: var(--track);
+}
+
+.pill-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--track);
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+
+dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 24px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+:focus-visible {
+  outline: 3px solid var(--success);
+  outline-offset: 2px;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
   }
 }
