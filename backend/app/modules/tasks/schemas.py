@@ -63,3 +63,50 @@ class TaskReply(BaseModel):
     created_at: datetime
     completed_at: datetime | None
     deleted_at: datetime | None
+    pinned_position: int | None
+
+
+class RankedTaskReply(TaskReply):
+    """The ranking fields are empty for finished tasks."""
+
+    group: str | None = None
+    why: str | None = None
+    score: float | None = None
+    warning: bool = False
+
+
+class PinRequest(BaseModel):
+    """Where to drop the task among the pinned ones. Left out means the end."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    position: int | None = Field(default=None, ge=0)
+
+
+class RankingSettings(BaseModel):
+    """The starting values. All five are guesses that can be changed."""
+
+    free_hours_weekday: float = Field(default=3, ge=0, le=24)
+    free_hours_weekend: float = Field(default=5, ge=0, le=24)
+    multiplier_easy: float = Field(default=1, ge=0.1, le=10)
+    multiplier_medium: float = Field(default=1.25, ge=0.1, le=10)
+    multiplier_hard: float = Field(default=1.5, ge=0.1, le=10)
+
+
+class RankingSettingsUpdate(BaseModel):
+    """Only the fields that are sent are changed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    free_hours_weekday: float | None = Field(default=None, ge=0, le=24)
+    free_hours_weekend: float | None = Field(default=None, ge=0, le=24)
+    multiplier_easy: float | None = Field(default=None, ge=0.1, le=10)
+    multiplier_medium: float | None = Field(default=None, ge=0.1, le=10)
+    multiplier_hard: float | None = Field(default=None, ge=0.1, le=10)
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def cannot_be_emptied(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("this setting cannot be null")
+        return value

@@ -5,10 +5,18 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.clock import utc_now
+from app.core.clock import local_now, utc_now
 from app.core.db import get_session
 from app.modules.tasks import service
-from app.modules.tasks.schemas import TaskCreate, TaskReply, TaskUpdate
+from app.modules.tasks.schemas import (
+    PinRequest,
+    RankedTaskReply,
+    RankingSettings,
+    RankingSettingsUpdate,
+    TaskCreate,
+    TaskReply,
+    TaskUpdate,
+)
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -20,9 +28,20 @@ NEEDS_DATE = HTTPException(
 )
 
 
-@router.get("", response_model=list[TaskReply])
+@router.get("", response_model=list[RankedTaskReply])
 def list_tasks(session: SessionDep, done: bool = False):
-    return service.list_tasks(session, done=done)
+    if done:
+        return service.list_tasks(session, done=True)
+    return [
+        RankedTaskReply(
+            **TaskReply.model_validate(item.task).model_dump(),
+            group=item.group,
+            why=item.why,
+            score=item.score,
+            warning=item.warning,
+        )
+        for item in service.list_ranked(session, local_now())
+    ]
 
 
 @router.post("", response_model=TaskReply, status_code=status.HTTP_201_CREATED)
@@ -33,7 +52,19 @@ def create_task(body: TaskCreate, session: SessionDep):
         raise NEEDS_DATE from None
 
 
-# Must come before /{task_id}, or "trash" would be read as an id.
+# Fixed words must come before /{task_id}, or they would be read as an id.
+@router.get("/settings")
+def get_settings(session: SessionDep) -> RankingSettings:
+    return service.load_settings(session)
+
+
+@router.patch("/settings")
+def change_settings(
+    body: RankingSettingsUpdate, session: SessionDep
+) -> RankingSettings:
+    return service.change_settings(session, body)
+
+
 @router.get("/trash", response_model=list[TaskReply])
 def list_deleted(session: SessionDep):
     return service.list_deleted(session)
@@ -55,6 +86,22 @@ def update_task(task_id: int, body: TaskUpdate, session: SessionDep):
         raise NOT_FOUND from None
     except service.TimeWithoutDate:
         raise NEEDS_DATE from None
+
+
+@router.put("/{task_id}/pin", response_model=TaskReply)
+def pin_task(task_id: int, body: PinRequest, session: SessionDep):
+    try:
+        return service.pin_task(session, task_id, body.position)
+    except service.TaskNotFound:
+        raise NOT_FOUND from None
+
+
+@router.delete("/{task_id}/pin", response_model=TaskReply)
+def unpin_task(task_id: int, session: SessionDep):
+    try:
+        return service.unpin_task(session, task_id)
+    except service.TaskNotFound:
+        raise NOT_FOUND from None
 
 
 @router.post("/{task_id}/finish", response_model=TaskReply)

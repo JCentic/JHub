@@ -153,3 +153,70 @@ def test_missing_task_is_not_found(api, method, path):
     response = api.request(method, f"{URL}{path}")
 
     assert response.status_code == 404
+
+
+def test_list_says_why_each_task_is_there(api):
+    add(api)
+
+    task = api.get(URL).json()[0]
+
+    assert task["group"] == "no_due_date"
+    assert task["why"] == "No due date"
+
+
+def pin(api, task: dict, position: int | None = None) -> None:
+    body = {} if position is None else {"position": position}
+    assert api.put(f"{URL}/{task['id']}/pin", json=body).status_code == 200
+
+
+def test_pinning_puts_a_task_where_it_is_dropped(api):
+    first, second, third = (add(api, title=name) for name in ("a", "b", "c"))
+
+    pin(api, second)
+    pin(api, third)
+    pin(api, first, 1)
+
+    assert titles(api) == ["b", "a", "c"]
+
+
+def test_unpinning_returns_to_automatic_order(api):
+    add(api, title="a")
+    second = add(api, title="b")
+    pin(api, second)
+
+    api.delete(f"{URL}/{second['id']}/pin")
+
+    assert titles(api) == ["a", "b"]
+
+
+def test_a_restored_task_keeps_its_pin(api):
+    add(api, title="a")
+    second = add(api, title="b")
+    pin(api, second)
+
+    api.delete(f"{URL}/{second['id']}")
+    api.post(f"{URL}/{second['id']}/restore")
+
+    assert titles(api) == ["b", "a"]
+
+
+def test_free_hours_can_be_changed(api):
+    response = api.patch(f"{URL}/settings", json={"free_hours_weekday": 2})
+
+    assert response.json()["free_hours_weekday"] == 2
+    assert response.json()["free_hours_weekend"] == 5
+    assert api.get(f"{URL}/settings").json() == response.json()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"free_hours_weekday": -1},
+        {"free_hours_weekend": 25},
+        {"multiplier_hard": 0},
+        {"free_hours_weekday": None},
+        {"free_hours": 3},
+    ],
+)
+def test_bad_settings_are_refused(api, body):
+    assert api.patch(f"{URL}/settings", json=body).status_code == 422

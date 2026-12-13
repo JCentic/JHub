@@ -5,8 +5,17 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.settings.service import get_settings, save_settings
 from app.modules.tasks.models import Task
-from app.modules.tasks.schemas import TaskCreate, TaskUpdate
+from app.modules.tasks.ranking import Ranked, rank
+from app.modules.tasks.schemas import (
+    RankingSettings,
+    RankingSettingsUpdate,
+    TaskCreate,
+    TaskUpdate,
+)
+
+MODULE = "tasks"
 
 
 class TaskNotFound(Exception):
@@ -18,7 +27,7 @@ class TimeWithoutDate(Exception):
 
 
 def list_tasks(session: Session, *, done: bool) -> list[Task]:
-    """Open or finished tasks. The ranking rule will replace this order."""
+    """Open or finished tasks, by due date. Open ones are then ranked."""
     finished = Task.completed_at.is_not(None)
     query = (
         select(Task)
@@ -26,6 +35,58 @@ def list_tasks(session: Session, *, done: bool) -> list[Task]:
         .order_by(Task.due_date.is_(None), Task.due_date, Task.due_time, Task.id)
     )
     return list(session.scalars(query))
+
+
+def list_ranked(session: Session, now: datetime) -> list[Ranked]:
+    """Open tasks, the one to do next first. `now` is local time."""
+    open_tasks = list_tasks(session, done=False)
+    return rank(open_tasks, load_settings(session), now)
+
+
+def load_settings(session: Session) -> RankingSettings:
+    return RankingSettings(**get_settings(session, MODULE))
+
+
+def change_settings(session: Session, data: RankingSettingsUpdate) -> RankingSettings:
+    save_settings(session, MODULE, data.model_dump(exclude_unset=True))
+    return load_settings(session)
+
+
+def pin_task(session: Session, task_id: int, position: int | None) -> Task:
+    """Put a task at `position` among the pinned tasks shown in the list."""
+    task = get_task(session, task_id)
+    # Finished and trashed tasks keep their pin, so they are kept in the order.
+    others = [t for t in _pinned(session) if t.id != task.id]
+    shown = [t for t in others if t.completed_at is None and t.deleted_at is None]
+    if position is not None and position < len(shown):
+        others.insert(others.index(shown[position]), task)
+    else:
+        others.append(task)
+    _number(others)
+    session.commit()
+    return task
+
+
+def unpin_task(session: Session, task_id: int) -> Task:
+    task = get_task(session, task_id)
+    task.pinned_position = None
+    _number([t for t in _pinned(session) if t.id != task.id])
+    session.commit()
+    return task
+
+
+def _pinned(session: Session) -> list[Task]:
+    query = (
+        select(Task)
+        .where(Task.pinned_position.is_not(None))
+        .order_by(Task.pinned_position, Task.id)
+    )
+    return list(session.scalars(query))
+
+
+def _number(tasks: list[Task]) -> None:
+    for position, task in enumerate(tasks):
+        task.pinned_position = position
 
 
 def list_deleted(session: Session) -> list[Task]:
