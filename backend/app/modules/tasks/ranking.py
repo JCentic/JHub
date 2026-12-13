@@ -34,6 +34,7 @@ class Ranked:
     why: str
     score: float | None = None
     warning: bool = False
+    xp: int = 0  # what finishing it is worth, before the daily limit
 
 
 def rank(tasks: list[Task], settings: RankingSettings, now: datetime) -> list[Ranked]:
@@ -49,7 +50,8 @@ def _place(task: Task, settings: RankingSettings, now: datetime) -> tuple:
 
     def placed(group: Group, key: tuple, why: str, **extra) -> tuple:
         full_key = (order(group), *key, task.created_at, task.id)
-        return full_key, Ranked(task, group, why, **extra)
+        worth = xp_for(task, settings)
+        return full_key, Ranked(task, group, why, xp=worth, **extra)
 
     if task.pinned_position is not None:
         return placed(Group.PINNED, (task.pinned_position,), "Pinned by you")
@@ -83,6 +85,11 @@ def _place(task: Task, settings: RankingSettings, now: datetime) -> tuple:
         score=round(score, 2) if have > 0 else None,
         warning=score > 1,
     )
+
+
+def xp_for(task: Task, settings: RankingSettings) -> int:
+    """10 XP for every 30 minutes of time needed, at least 10 and at most 120."""
+    return min(max(round(_hours_needed(task, settings) * 20), 10), 120)
 
 
 def _hours_needed(task: Task, settings: RankingSettings) -> float:

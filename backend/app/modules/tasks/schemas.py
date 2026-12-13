@@ -73,6 +73,7 @@ class RankedTaskReply(TaskReply):
     why: str | None = None
     score: float | None = None
     warning: bool = False
+    xp: int | None = None
 
 
 class PinRequest(BaseModel):

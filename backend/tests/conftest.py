@@ -7,7 +7,8 @@ from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-import app.core.auth.models  # noqa: F401  (registers the login tables)
+import app.core.auth.models  # (registers the login tables)
+import app.core.xp.models  # noqa: F401  (registers the XP table)
 from app.core.db import Base, create_db_engine, get_session
 from app.main import create_app
 from app.modules import MODULES

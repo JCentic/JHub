@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { xpGain } from '../../core/xp'
 import { keyFigure, reason } from './format'
 
 const props = defineProps({ task: { type: Object, required: true } })
@@ -16,7 +17,9 @@ const figure = computed(() => keyFigure(props.task))
         {{ task.title }}
       </button>
       <p>{{ reason(task) }}</p>
-      <button class="pill finish" @click="$emit('finish', task)">Finish it</button>
+      <button class="pill finish" @click="$emit('finish', task)">
+        Finish it<template v-if="xpGain(task.xp)">, +{{ xpGain(task.xp) }} XP</template>
+      </button>
     </div>
     <div class="figure">
       <span class="big head">{{ figure.big }}</span>
