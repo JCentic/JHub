@@ -1,4 +1,5 @@
-<!-- Two doors that shut over the PIN screen and open onto the tools. -->
+<!-- Two doors over the PIN screen that open onto the tools. Lock closes them
+     again. -->
 <script setup>
 import { doors } from './preloader'
 </script>
@@ -32,12 +33,10 @@ import { doors } from './preloader'
 .left {
   left: 0;
   border-right: 1px solid rgb(245 245 240 / 35%);
-  animation: from-left 0.55s var(--cut) both;
 }
 
 .right {
   right: 0;
-  animation: from-right 0.55s var(--cut) both;
 }
 
 .words {
@@ -53,7 +52,6 @@ import { doors } from './preloader'
     system-ui,
     sans-serif;
   letter-spacing: -0.045em;
-  animation: words-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
 }
 
 em {
@@ -62,18 +60,20 @@ em {
   letter-spacing: normal;
 }
 
+.shut .words {
+  animation: words-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .opening {
   pointer-events: none;
 }
 
 .opening .left {
-  animation: none;
   transition: transform 0.9s var(--cut) 0.1s;
   transform: translateX(-101%);
 }
 
 .opening .right {
-  animation: none;
   transition: transform 0.9s var(--cut) 0.1s;
   transform: translateX(101%);
 }
@@ -82,7 +82,19 @@ em {
   animation: words-out 0.35s ease-out both;
 }
 
-/* Vue keeps the same elements, so the doors slide from where they are. */
+/* Opening, backwards. */
+.closing .left {
+  animation: from-left 0.9s var(--cut) both;
+}
+
+.closing .right {
+  animation: from-right 0.9s var(--cut) both;
+}
+
+.closing .words {
+  animation: words-out 0.35s ease-in 0.65s reverse both;
+}
+
 @keyframes from-left {
   from {
     transform: translateX(-101%);
