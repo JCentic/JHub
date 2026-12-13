@@ -1,9 +1,11 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import ConfirmDialog from '../../core/ConfirmDialog.vue'
+import { useRouter } from 'vue-router'
 import { loadXp } from '../../core/xp'
 import * as api from './api'
 import NextTask from './NextTask.vue'
+import { notice } from './notice'
+import { saveTask } from './save'
 import TaskForm from './TaskForm.vue'
 import TaskRow from './TaskRow.vue'
 
@@ -17,12 +19,11 @@ const URGENT = ['pinned', 'overdue', 'due_today']
 const tasks = ref([])
 const loaded = ref(false)
 const error = ref('')
-// What the form is open for: null (closed), {} (new task) or {task}.
-const editing = ref(null)
-// The task waiting for a yes before it is deleted.
-const deleting = ref(null)
-// The last change, with a way to take it back.
-const notice = ref(null)
+const adding = ref(false)
+// The task just made, if its files still have to be added.
+const added = ref(null)
+const router = useRouter()
+const open = (task) => router.push({ name: 'task', params: { id: task.id } })
 
 const shown = computed(() =>
   props.todayOnly
@@ -98,17 +99,6 @@ function finish(task) {
   )
 }
 
-function remove() {
-  const task = deleting.value
-  deleting.value = null
-  editing.value = null
-  change(
-    () => api.deleteTask(task.id),
-    `Moved “${task.title}” to the trash.`,
-    () => api.restoreTask(task.id),
-  )
-}
-
 async function undo() {
   const action = notice.value.undo
   notice.value = null
@@ -121,16 +111,14 @@ async function undo() {
   await load()
 }
 
+function add() {
+  added.value = null
+  adding.value = true
+}
+
 async function save(data, newFiles) {
-  const task = editing.value.task
-  const saved = task ? await api.updateTask(task.id, data) : await api.createTask(data)
-  // From here it is an existing task, so trying again never makes a second one.
-  editing.value = { task: saved }
   try {
-    while (newFiles.length) {
-      await api.addFile(saved.id, newFiles[0])
-      newFiles.shift()
-    }
+    await saveTask(added.value, data, newFiles, (task) => (added.value = task))
   } finally {
     await load()
   }
@@ -153,7 +141,7 @@ onUnmounted(() => {
   <main>
     <div class="top">
       <h1>{{ todayOnly ? 'Today' : today }}</h1>
-      <button class="pill pill-primary" @click="editing = {}">Add task</button>
+      <button class="pill pill-primary" @click="add">Add task</button>
     </div>
 
     <p v-if="error" class="error" role="alert">
@@ -163,13 +151,7 @@ onUnmounted(() => {
     <p v-else-if="loaded && !next" class="empty head">{{ emptyText }}</p>
 
     <template v-if="next">
-      <NextTask
-        :task="next"
-        @finish="finish"
-        @edit="editing = { task: $event }"
-        @pin="togglePin"
-        @drop="drop"
-      />
+      <NextTask :task="next" @finish="finish" @open="open" @pin="togglePin" @drop="drop" />
 
       <template v-if="rest.length">
         <h2>Next in line</h2>
@@ -180,7 +162,7 @@ onUnmounted(() => {
             :task="task"
             :can-move-up="placeInPins(task) > 0"
             @finish="finish"
-            @edit="editing = { task: $event }"
+            @open="open"
             @pin="togglePin"
             @up="moveUp"
             @drop="drop"
@@ -189,22 +171,7 @@ onUnmounted(() => {
       </template>
     </template>
 
-    <TaskForm
-      v-if="editing"
-      :task="editing.task"
-      :save="save"
-      @close="editing = null"
-      @remove="deleting = $event"
-    />
-
-    <ConfirmDialog
-      v-if="deleting"
-      :title="`Delete “${deleting.title}”?`"
-      message="It will move to the trash."
-      action="Delete"
-      @confirm="remove"
-      @cancel="deleting = null"
-    />
+    <TaskForm v-if="adding" :task="added" :save="save" @close="adding = false" />
 
     <div class="notice" role="status">
       <div v-if="notice" class="notice-box">

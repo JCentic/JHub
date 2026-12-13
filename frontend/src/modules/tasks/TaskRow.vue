@@ -9,7 +9,7 @@ const props = defineProps({
   // Pinned tasks below the first can also be moved up without dragging.
   canMoveUp: { type: Boolean, default: false },
 })
-const emit = defineEmits(['finish', 'edit', 'pin', 'up', 'drop'])
+const emit = defineEmits(['finish', 'open', 'pin', 'up', 'drop'])
 
 function dropped(event) {
   const id = draggedId(event)
@@ -20,7 +20,7 @@ function dropped(event) {
 <template>
   <li draggable="true" @dragstart="startDrag($event, task)" @dragover="allowDrop" @drop="dropped">
     <span class="tile head" aria-hidden="true">{{ (task.tag || task.title).charAt(0) }}</span>
-    <button class="body" :title="`Edit ${task.title}`" @click="$emit('edit', task)">
+    <button class="body" :title="`Open ${task.title}`" @click="$emit('open', task)">
       <span class="title head">{{ task.title }}</span>
       <span class="why" :style="{ color: reasonColor(task) }">{{ reason(task) }}</span>
     </button>
