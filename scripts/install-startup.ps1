@@ -5,9 +5,11 @@ $name = 'JCentic Hub'
 $backend = Join-Path (Split-Path -Parent $PSScriptRoot) 'backend'
 $python = Join-Path $backend '.venv\Scripts\pythonw.exe'
 $screens = Join-Path (Split-Path -Parent $backend) 'frontend\dist\index.html'
+$window = Join-Path (Split-Path -Parent $backend) "desktop\src-tauri\target\release\$name.exe"
 
 if (-not (Test-Path $python)) { throw "Run 'uv sync' in backend first." }
 if (-not (Test-Path $screens)) { throw "Run 'npm run build' in frontend first." }
+if (-not (Test-Path $window)) { throw "Run 'npm install' and 'npm run build' in desktop first." }
 
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $action = New-ScheduledTaskAction -Execute $python -Argument '-m app.start' -WorkingDirectory $backend
@@ -22,4 +24,10 @@ Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger `
     -Principal $principal -Settings $settings -Force | Out-Null
 Start-ScheduledTask -TaskName $name
 
-Write-Host "$name starts with Windows. Open http://localhost:8000"
+# The desktop app, with only its icon by the clock.
+$action = New-ScheduledTaskAction -Execute $window -Argument '--hidden'
+Register-ScheduledTask -TaskName "$name window" -Action $action -Trigger $trigger `
+    -Principal $principal -Settings $settings -Force | Out-Null
+Start-ScheduledTask -TaskName "$name window"
+
+Write-Host "$name starts with Windows. Click the water drop by the clock to open it."

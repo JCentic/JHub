@@ -4,14 +4,17 @@ A personal, local, Windows-only app with many small tools.
 
 ## Everyday use
 
-Set up once, from the project folder:
+Set up once, from the project folder. The desktop app needs Rust and the
+Microsoft C++ build tools.
 
 ```powershell
 cd frontend; npm run build; cd ..
+cd desktop; npm install; npm run build; cd ..
 .\scripts\install-startup.ps1
 ```
 
-Then open http://localhost:8000. It starts by itself each time you sign in.
+It starts by itself each time you sign in, with only the water drop by the clock.
+Click the drop to open it. http://localhost:8000 works in a browser too.
 
 | To | Run |
 |---|---|
@@ -24,9 +27,10 @@ updated at start only while this folder is on `main`.
 
 ## Desktop window
 
-A thin Tauri window over the running server, in `desktop/`. It needs Rust and the
-Microsoft C++ build tools. To run it, use `npm install` once and then
-`npm run dev` in `desktop`.
+A thin Tauri window over the running server, in `desktop/`. While working on it,
+run `npm run dev` in `desktop`. Choose Quit on the everyday app's drop first, so
+there is only one. Opening the everyday app a second time shows the one already
+running.
 
 Minimizing turns the window into black water that flows into a small pill at the
 top of the screen. Click the pill to pour it back. With "Animation effects" off in
