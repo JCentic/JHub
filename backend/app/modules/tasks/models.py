@@ -22,3 +22,4 @@ class Task(Base):
     created_at: Mapped[datetime]
     completed_at: Mapped[datetime | None]
     deleted_at: Mapped[datetime | None]
+    pinned_position: Mapped[int | None]  # empty when not pinned
