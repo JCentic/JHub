@@ -1,13 +1,24 @@
 <script setup>
 import { xpGain } from '../../core/xp'
+import { allowDrop, draggedId, startDrag } from './drag'
 import { reason, reasonColor } from './format'
+import PinButton from './PinButton.vue'
 
-defineProps({ task: { type: Object, required: true } })
-defineEmits(['finish', 'edit'])
+const props = defineProps({
+  task: { type: Object, required: true },
+  // Pinned tasks below the first can also be moved up without dragging.
+  canMoveUp: { type: Boolean, default: false },
+})
+const emit = defineEmits(['finish', 'edit', 'pin', 'up', 'drop'])
+
+function dropped(event) {
+  const id = draggedId(event)
+  if (id !== null) emit('drop', id, props.task)
+}
 </script>
 
 <template>
-  <li>
+  <li draggable="true" @dragstart="startDrag($event, task)" @dragover="allowDrop" @drop="dropped">
     <span class="tile head" aria-hidden="true">{{ (task.tag || task.title).charAt(0) }}</span>
     <button class="body" :title="`Edit ${task.title}`" @click="$emit('edit', task)">
       <span class="title head">{{ task.title }}</span>
@@ -16,6 +27,17 @@ defineEmits(['finish', 'edit'])
     <span class="worth head">
       <template v-if="xpGain(task.xp)">+{{ xpGain(task.xp) }} XP</template>
     </span>
+    <div class="order">
+      <button
+        v-if="canMoveUp"
+        class="up"
+        :aria-label="`Move ${task.title} up`"
+        @click="$emit('up', task)"
+      >
+        ↑
+      </button>
+      <PinButton :task="task" @click="$emit('pin', task)" />
+    </div>
     <button class="check" :aria-label="`Finish ${task.title}`" @click="$emit('finish', task)">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M5 13l4 4L19 7" />
@@ -27,7 +49,7 @@ defineEmits(['finish', 'edit'])
 <style scoped>
 li {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto 40px;
+  grid-template-columns: 48px minmax(0, 1fr) auto auto 40px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
@@ -64,6 +86,22 @@ li {
 .worth {
   font-size: 14px;
   color: var(--success);
+}
+
+.order {
+  display: flex;
+  align-items: center;
+}
+
+.up {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.up:hover {
+  background: var(--track);
 }
 
 .check {
