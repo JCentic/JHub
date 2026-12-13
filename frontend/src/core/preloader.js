@@ -31,18 +31,19 @@ window.addEventListener('jhub-reopen', () => {
   if (!calm()) replay()
 })
 
-// The doors between the PIN screen and the tools: null, 'closing' or 'opening'.
+// The doors between the PIN screen and the tools: null, 'shut', 'opening' or
+// 'closing'.
 export const doors = ref(null)
 // True while the tools page should make its entrance.
 export const arriving = ref(false)
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// Closes the doors, swaps the page behind them, then opens them.
+// The doors start shut over the PIN screen, then open onto the tools.
 export async function enter(swap) {
   if (calm()) return swap()
-  doors.value = 'closing'
-  await wait(600)
+  doors.value = 'shut'
+  await wait(400)
   arriving.value = true
   await swap()
   await wait(350)
@@ -50,4 +51,15 @@ export async function enter(swap) {
   await wait(1000)
   doors.value = null
   arriving.value = false
+}
+
+// The same backwards: the doors close over the tools and show the PIN screen.
+export async function leave(swap) {
+  if (calm()) return swap()
+  // Already moving.
+  if (doors.value) return
+  doors.value = 'closing'
+  await wait(1400)
+  await swap()
+  doors.value = null
 }
