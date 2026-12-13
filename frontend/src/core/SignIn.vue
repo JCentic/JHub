@@ -1,9 +1,11 @@
 <script setup>
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { request } from './api'
 import { setToken } from './session'
 
 const AUTH = '/api/v1/auth'
+const router = useRouter()
 
 // null until the server says whether a PIN exists.
 const isSetUp = ref(null)
@@ -31,6 +33,8 @@ async function submit() {
   try {
     const path = isSetUp.value ? 'login' : 'setup'
     const reply = await request('POST', `${AUTH}/${path}`, { pin: pin.value })
+    // Opening JHub starts at the tools.
+    await router.replace('/')
     setToken(reply.token)
   } catch (problem) {
     error.value = problem.message

@@ -5,7 +5,7 @@ import { allowDrop, draggedId, startDrag } from './drag'
 import { keyFigure, reason } from './format'
 
 const props = defineProps({ task: { type: Object, required: true } })
-const emit = defineEmits(['finish', 'edit', 'pin', 'drop'])
+const emit = defineEmits(['finish', 'open', 'pin', 'drop'])
 
 function dropped(event) {
   const id = draggedId(event)
@@ -26,7 +26,7 @@ const figure = computed(() => keyFigure(props.task))
   >
     <div class="text">
       <div>Do this now</div>
-      <button class="title head" :title="`Edit ${task.title}`" @click="$emit('edit', task)">
+      <button class="title head" :title="`Open ${task.title}`" @click="$emit('open', task)">
         {{ task.title }}
       </button>
       <p>{{ reason(task) }}</p>

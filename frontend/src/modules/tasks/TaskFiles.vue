@@ -3,6 +3,8 @@
 import { ref, watch } from 'vue'
 import ConfirmDialog from '../../core/ConfirmDialog.vue'
 import * as api from './api'
+import { downloadFile } from './download'
+import { size } from './size'
 
 const props = defineProps({
   // null until the task is saved
@@ -47,14 +49,7 @@ function choose(event) {
 }
 
 function download(file) {
-  run(async () => {
-    const url = URL.createObjectURL(await api.getFile(props.taskId, file.id))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = file.name
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  })
+  run(() => downloadFile(props.taskId, file))
 }
 
 function remove() {
@@ -78,11 +73,6 @@ function undo() {
 
 function dropPending(index) {
   pending.value = pending.value.filter((_, at) => at !== index)
-}
-
-function size(bytes) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
 watch(
