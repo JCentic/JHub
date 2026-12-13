@@ -1,7 +1,7 @@
 <!-- The opening: the name, a counter, then the screen splits to show the page. -->
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
-import { covered } from './preloader'
+import { covered, held } from './preloader'
 import WordMark from './WordMark.vue'
 
 const emit = defineEmits(['done'])
@@ -44,7 +44,7 @@ function leave() {
 
 // Any key or click skips it. The key still reaches the PIN box behind.
 onMounted(() => {
-  frame = requestAnimationFrame(count)
+  if (!held.value) frame = requestAnimationFrame(count)
   window.addEventListener('keydown', leave)
   window.addEventListener('pointerdown', leave)
 })

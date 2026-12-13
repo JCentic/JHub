@@ -8,14 +8,26 @@ export const playing = ref(!sessionStorage.getItem(OPENED) && !calm())
 sessionStorage.setItem(OPENED, 'yes')
 // True until the loader starts to open, so the page behind waits to animate.
 export const covered = ref(playing.value)
+// True while the loader waits at zero, without counting.
+export const held = ref(false)
+// Goes up each time, so the loader starts over.
+export const run = ref(0)
 
 export function replay() {
+  run.value += 1
   covered.value = true
   playing.value = true
 }
 
-// The desktop app asks for the opening again when it is opened after being closed.
+// The desktop app puts the loader up before it closes the window, so the page is
+// not seen for a moment when the window appears again. Then it starts it.
+window.addEventListener('jhub-close', () => {
+  if (calm()) return
+  held.value = true
+  replay()
+})
 window.addEventListener('jhub-reopen', () => {
+  held.value = false
   if (!calm()) replay()
 })
 

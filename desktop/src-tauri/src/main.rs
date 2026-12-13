@@ -58,9 +58,8 @@ fn swap_with_pill(window: &Window) -> tauri::Result<()> {
 /// Closing only puts the window away. The program ends with Quit in the tray.
 fn close_to_tray(window: &Window) -> tauri::Result<()> {
     fly::forget();
-    tray::closed();
-    window.hide()?;
-    hide_pill(window.app_handle())
+    hide_pill(window.app_handle())?;
+    tray::close(window.app_handle())
 }
 
 fn on_window_event(window: &Window, event: &WindowEvent) {
