@@ -1,10 +1,11 @@
-// The desktop window over the running JHub server, and the pill that takes its
-// place while it is minimized.
+// The desktop window over the running JHub server, the pill that takes its place
+// while it is minimized, and the tray icon it waits behind while closed.
 // The release build opens without a console window behind it.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod fly;
 mod picture;
+mod tray;
 
 use tauri::{AppHandle, Manager, PhysicalPosition, Window, WindowEvent};
 
@@ -54,6 +55,13 @@ fn swap_with_pill(window: &Window) -> tauri::Result<()> {
     }
 }
 
+/// Closing only puts the window away. The program ends with Quit in the tray.
+fn close_to_tray(window: &Window) -> tauri::Result<()> {
+    fly::forget();
+    window.hide()?;
+    hide_pill(window.app_handle())
+}
+
 fn on_window_event(window: &Window, event: &WindowEvent) {
     if window.label() != MAIN {
         return;
@@ -65,8 +73,12 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
                 eprintln!("The pill could not be updated: {error}");
             }
         }
-        // The hidden pill would otherwise keep the program running.
-        WindowEvent::CloseRequested { .. } => window.app_handle().exit(0),
+        WindowEvent::CloseRequested { api, .. } => {
+            api.prevent_close();
+            if let Err(error) = close_to_tray(window) {
+                eprintln!("The window could not be closed: {error}");
+            }
+        }
         _ => {}
     }
 }
@@ -81,7 +93,11 @@ fn main() {
             fly::water_done
         ])
         .on_window_event(on_window_event)
-        .setup(|app| Ok(fly::watch_minimize(app.handle())?))
+        .setup(|app| {
+            fly::watch_minimize(app.handle())?;
+            tray::add(app.handle())?;
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("JCentic Hub could not start");
 }

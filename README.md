@@ -32,6 +32,10 @@ Minimizing turns the window into black water that flows into a small pill at the
 top of the screen. Click the pill to pour it back. With "Animation effects" off in
 Windows, the window is simply swapped for the pill.
 
+Closing the window leaves JCentic Hub in the tray, by the clock. Click the water
+drop to open it again, or right-click it and choose Quit to end the desktop app.
+The server keeps running.
+
 ## Development
 
 Test data lives in `data/`. Run `uv run fastapi dev --port 8001` in `backend` and
