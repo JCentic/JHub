@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.clock import utc_now
+from app.core.reminders import job as reminders_job
 from app.core.trash import job, service
 from app.core.xp import service as xp
 from app.main import create_app
@@ -125,6 +126,8 @@ def test_an_old_file_is_removed_but_its_task_stays(api, session, tmp_path):
 def test_the_server_empties_old_trash_when_it_starts(monkeypatch, tmp_path):
     runs = []
     monkeypatch.setattr(job, "purge_now", runs.append)
+    # Tests must never show a real notification.
+    monkeypatch.setattr(reminders_job, "check_now", lambda tools: None)
     app = create_app(frontend_dist=tmp_path)
 
     with TestClient(app, base_url="http://127.0.0.1") as client:

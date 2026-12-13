@@ -1,6 +1,7 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
 import ProfileHeader from './core/ProfileHeader.vue'
+import ReminderStatus from './core/ReminderStatus.vue'
 import SignIn from './core/SignIn.vue'
 import { token } from './core/session'
 import { menu } from './modules'
@@ -18,6 +19,7 @@ const links = [...menu, { to: '/trash', label: 'Trash' }]
       </RouterLink>
     </nav>
     <RouterView />
+    <ReminderStatus />
   </div>
   <SignIn v-else />
 </template>
