@@ -141,3 +141,17 @@ def test_oldest_undated_first():
     older = task("older", created_at=NOW - timedelta(days=1))
 
     assert titles([newer, older]) == ["older", "newer"]
+
+
+def test_hours_needed_and_free_are_reported():
+    later = only(task("Report", 3, estimate_minutes=600, difficulty="hard"))
+    tonight = only(task("Tonight", 0, estimate_minutes=30))
+
+    assert (later.needed_hours, later.free_hours) == (15, 9)
+    assert (tonight.needed_hours, tonight.free_hours) == (0.625, None)
+
+
+def test_a_pinned_task_still_reports_its_hours():
+    pinned = only(task("Report", 3, estimate_minutes=120, pinned_position=0))
+
+    assert (pinned.needed_hours, pinned.free_hours) == (2.5, 9)

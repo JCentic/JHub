@@ -74,6 +74,8 @@ class RankedTaskReply(TaskReply):
     score: float | None = None
     warning: bool = False
     xp: int | None = None
+    needed_hours: float | None = None
+    free_hours: float | None = None
 
 
 class FileReply(BaseModel):

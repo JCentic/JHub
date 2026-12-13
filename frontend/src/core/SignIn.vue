@@ -50,7 +50,7 @@ onMounted(checkStatus)
 
 <template>
   <main class="sign-in">
-    <h1>JHub</h1>
+    <h1>JCentic Hub</h1>
 
     <form v-if="isSetUp !== null" @submit.prevent="submit">
       <p>{{ isSetUp ? 'Enter your PIN.' : 'Choose a PIN with at least 6 characters.' }}</p>

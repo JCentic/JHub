@@ -6,6 +6,8 @@ const props = defineProps({
   // null when adding a new task
   task: { type: Object, default: null },
   save: { type: Function, required: true },
+  // Off when opened with the keyboard, which should feel instant.
+  animate: { type: Boolean, default: false },
 })
 const emit = defineEmits(['close', 'remove'])
 
@@ -53,7 +55,12 @@ onMounted(() => dialog.value.showModal())
 </script>
 
 <template>
-  <dialog ref="dialog" aria-labelledby="form-title" @close="emit('close')">
+  <dialog
+    ref="dialog"
+    :class="{ appear: animate }"
+    aria-labelledby="form-title"
+    @close="emit('close')"
+  >
     <form @submit.prevent="submit">
       <h2 id="form-title">{{ task ? 'Edit task' : 'New task' }}</h2>
       <label>
@@ -116,6 +123,17 @@ onMounted(() => dialog.value.showModal())
 </template>
 
 <style scoped>
+.appear[open] {
+  animation: appear 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
 form {
   display: grid;
   gap: 12px;

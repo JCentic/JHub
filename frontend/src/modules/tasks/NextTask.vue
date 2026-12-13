@@ -1,67 +1,66 @@
+<!-- The task to do now. -->
 <script setup>
-import { computed } from 'vue'
 import { xpGain } from '../../core/xp'
 import { allowDrop, draggedId, startDrag } from './drag'
-import { keyFigure, reason } from './format'
+import { reason, reasonColor } from './format'
+import TimeBar from './TimeBar.vue'
 
-const props = defineProps({ task: { type: Object, required: true } })
+const props = defineProps({
+  task: { type: Object, required: true },
+  grow: { type: Boolean, default: false },
+  // Being finished: the button shows the check.
+  done: { type: Boolean, default: false },
+})
 const emit = defineEmits(['finish', 'open', 'pin', 'drop'])
 
 function dropped(event) {
   const id = draggedId(event)
   if (id !== null) emit('drop', id, props.task)
 }
-
-const figure = computed(() => keyFigure(props.task))
 </script>
 
 <template>
   <section
-    class="next"
     aria-label="Do this now"
     draggable="true"
     @dragstart="startDrag($event, task)"
     @dragover="allowDrop"
     @drop="dropped"
   >
-    <div class="text">
-      <div>Do this now</div>
-      <button class="title head" :title="`Open ${task.title}`" @click="$emit('open', task)">
-        {{ task.title }}
+    <div class="label" :style="{ color: reasonColor(task) }">Do this now</div>
+    <button class="title head" :title="`Open ${task.title}`" @click="$emit('open', task)">
+      {{ task.title }}
+    </button>
+    <TimeBar :task="task" :grow="grow" big />
+    <p :style="{ color: reasonColor(task) }">{{ reason(task) }}</p>
+    <div class="actions">
+      <button class="pill pill-primary" :disabled="done" @click="$emit('finish', task)">
+        <template v-if="done">Done ✓</template>
+        <template v-else>
+          Finish it<template v-if="xpGain(task.xp)">, +{{ xpGain(task.xp) }} XP</template>
+        </template>
       </button>
-      <p>{{ reason(task) }}</p>
-      <button class="pill finish" @click="$emit('finish', task)">
-        Finish it<template v-if="xpGain(task.xp)">, +{{ xpGain(task.xp) }} XP</template>
-      </button>
-      <button class="pill pin" @click="$emit('pin', task)">
+      <button class="pill" @click="$emit('open', task)">Open</button>
+      <button class="pill" @click="$emit('pin', task)">
         {{ task.pinned_position !== null ? 'Unpin' : 'Pin' }}
       </button>
-    </div>
-    <div class="figure">
-      <span class="big head">{{ figure.big }}</span>
-      <span class="small">{{ figure.small }}</span>
     </div>
   </section>
 </template>
 
 <style scoped>
-.next {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 24px;
-  border-radius: 28px;
-  background: var(--accent);
-  color: #fff;
+section {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0 16px;
 }
 
-.text {
-  min-width: 0;
+.label {
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .title {
-  display: block;
   text-align: left;
   font-size: 38px;
   line-height: 1.1;
@@ -69,42 +68,13 @@ const figure = computed(() => keyFigure(props.task))
 }
 
 p {
-  margin: 4px 0 16px;
+  margin: 0;
 }
 
-.finish {
-  background: #fff;
-  color: #12307a;
-}
-
-.pin {
-  margin-left: 8px;
-  background: rgb(0 0 0 / 25%);
-  color: #fff;
-}
-
-.next :focus-visible {
-  outline-color: #fff;
-}
-
-.figure {
-  width: 128px;
-  height: 128px;
-  flex: none;
+.actions {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border: 12px solid #fff;
-  border-radius: 50%;
-}
-
-.big {
-  font-size: 28px;
-  line-height: 1;
-}
-
-.small {
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
 }
 </style>

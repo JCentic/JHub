@@ -1,8 +1,11 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { justUnlocked } from '../../core/session'
 import { loadXp } from '../../core/xp'
 import * as api from './api'
+import FreeTime from './FreeTime.vue'
+import LevelBar from './LevelBar.vue'
 import NextTask from './NextTask.vue'
 import { notice } from './notice'
 import { saveTask } from './save'
@@ -20,6 +23,13 @@ const tasks = ref([])
 const loaded = ref(false)
 const error = ref('')
 const adding = ref(false)
+// Whether the form should grow in: not when opened with the keyboard.
+const animateForm = ref(false)
+// The task being finished, so it shows its check while it leaves.
+const finishing = ref(null)
+// The time bars fill on the first look after signing in.
+const grow = justUnlocked.value
+justUnlocked.value = false
 // The task just made, if its files still have to be added.
 const added = ref(null)
 const router = useRouter()
@@ -91,12 +101,14 @@ function drop(id, target) {
   reorder(() => api.pinTask(id, place === -1 ? null : place))
 }
 
-function finish(task) {
-  change(
+async function finish(task) {
+  finishing.value = task.id
+  await change(
     () => api.finishTask(task.id),
     `Finished “${task.title}”. Nice.`,
     () => api.reopenTask(task.id),
   )
+  finishing.value = null
 }
 
 async function undo() {
@@ -111,9 +123,19 @@ async function undo() {
   await load()
 }
 
-function add() {
+function add(withMouse) {
   added.value = null
+  animateForm.value = withMouse
   adding.value = true
+}
+
+// N opens the form from anywhere on the list.
+function shortcut(event) {
+  if (event.key.toLowerCase() !== 'n' || event.ctrlKey || event.metaKey || event.altKey) return
+  if (event.target instanceof Element && event.target.closest('input, textarea, select')) return
+  if (document.querySelector('dialog[open]')) return
+  event.preventDefault()
+  add(false)
 }
 
 async function save(data, newFiles) {
@@ -130,19 +152,33 @@ onMounted(() => {
   load()
   timer = setInterval(load, 60_000)
   window.addEventListener('focus', load)
+  window.addEventListener('keydown', shortcut)
 })
 onUnmounted(() => {
   clearInterval(timer)
   window.removeEventListener('focus', load)
+  window.removeEventListener('keydown', shortcut)
 })
 </script>
 
 <template>
   <main>
-    <div class="top">
-      <h1>{{ todayOnly ? 'Today' : today }}</h1>
-      <button class="pill pill-primary" @click="add">Add task</button>
-    </div>
+    <header>
+      <div>
+        <h1>To-do list</h1>
+        <p class="sub">{{ today }}. <FreeTime @changed="load" /></p>
+      </div>
+      <button class="pill pill-primary" title="Press N" @click="add(true)">
+        Add a task <kbd aria-hidden="true">N</kbd>
+      </button>
+    </header>
+
+    <LevelBar />
+
+    <nav aria-label="Which tasks">
+      <RouterLink :to="{ name: 'tasks' }" class="pill">All</RouterLink>
+      <RouterLink :to="{ name: 'today' }" class="pill">Today</RouterLink>
+    </nav>
 
     <p v-if="error" class="error" role="alert">
       {{ error }} <button class="link" @click="load">Try again</button>
@@ -151,34 +187,53 @@ onUnmounted(() => {
     <p v-else-if="loaded && !next" class="empty head">{{ emptyText }}</p>
 
     <template v-if="next">
-      <NextTask :task="next" @finish="finish" @open="open" @pin="togglePin" @drop="drop" />
+      <Transition name="swap" mode="out-in">
+        <NextTask
+          :key="next.id"
+          :task="next"
+          :grow="grow"
+          :done="finishing === next.id"
+          @finish="finish"
+          @open="open"
+          @pin="togglePin"
+          @drop="drop"
+        />
+      </Transition>
 
-      <template v-if="rest.length">
-        <h2>Next in line</h2>
-        <ul>
-          <TaskRow
-            v-for="task in rest"
-            :key="task.id"
-            :task="task"
-            :can-move-up="placeInPins(task) > 0"
-            @finish="finish"
-            @open="open"
-            @pin="togglePin"
-            @up="moveUp"
-            @drop="drop"
-          />
-        </ul>
-      </template>
+      <h2 v-if="rest.length">Next in line</h2>
+      <TransitionGroup tag="ul" name="rows">
+        <TaskRow
+          v-for="task in rest"
+          :key="task.id"
+          :task="task"
+          :grow="grow"
+          :done="finishing === task.id"
+          :can-move-up="placeInPins(task) > 0"
+          @finish="finish"
+          @open="open"
+          @pin="togglePin"
+          @up="moveUp"
+          @drop="drop"
+        />
+      </TransitionGroup>
     </template>
 
-    <TaskForm v-if="adding" :task="added" :save="save" @close="adding = false" />
+    <TaskForm
+      v-if="adding"
+      :task="added"
+      :save="save"
+      :animate="animateForm"
+      @close="adding = false"
+    />
 
     <div class="notice" role="status">
-      <div v-if="notice" class="notice-box">
-        <span>{{ notice.text }}</span>
-        <button class="link" @click="undo">Undo</button>
-        <button class="link" @click="notice = null">Close</button>
-      </div>
+      <Transition name="toast">
+        <div v-if="notice" class="notice-box">
+          <span>{{ notice.text }}</span>
+          <button class="link" @click="undo">Undo</button>
+          <button class="link" @click="notice = null">Close</button>
+        </div>
+      </Transition>
     </div>
   </main>
 </template>
@@ -188,27 +243,60 @@ main {
   padding: 24px 24px 0;
 }
 
-.top {
+header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
 }
 
 h1 {
-  font-size: 22px;
+  font-size: 28px;
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+kbd {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 25%);
+  font: 12px var(--font-body);
+}
+
+nav {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+nav a.router-link-exact-active {
+  color: var(--text);
+}
+
+nav a:not(.router-link-exact-active) {
+  background: none;
 }
 
 h2 {
-  font-size: 22px;
-  margin: 24px 0 12px;
+  font-size: 17px;
+  margin: 16px 0 8px;
 }
 
 ul {
+  position: relative;
   display: grid;
-  gap: 8px;
-  margin: 0;
+  gap: 4px;
+  margin: 0 -12px;
   padding: 0;
   list-style: none;
 }
@@ -217,6 +305,42 @@ ul {
   font-size: 28px;
   text-align: center;
   padding: 48px 0;
+}
+
+/* Rows glide when pinned or reordered, and slide away when finished. */
+.rows-move {
+  transition: transform 0.25s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.rows-enter-active {
+  transition: opacity 0.2s ease-out;
+}
+
+.rows-leave-active {
+  position: absolute;
+  width: 100%;
+  transition:
+    opacity 0.2s ease-out 0.15s,
+    transform 0.2s cubic-bezier(0.23, 1, 0.32, 1) 0.15s;
+}
+
+.rows-enter-from {
+  opacity: 0;
+}
+
+.rows-leave-to {
+  opacity: 0;
+  transform: translateX(32px);
+}
+
+.swap-enter-active,
+.swap-leave-active {
+  transition: opacity 0.15s ease-out;
+}
+
+.swap-enter-from,
+.swap-leave-to {
+  opacity: 0;
 }
 
 .notice {
@@ -237,6 +361,19 @@ ul {
   border-radius: 999px;
   background: var(--track);
   pointer-events: auto;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(16px);
 }
 
 .link {
