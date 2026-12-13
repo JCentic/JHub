@@ -1,6 +1,6 @@
 //! The icon by the clock. While the window is closed, JCentic Hub waits here.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -13,20 +13,31 @@ const QUIT: &str = "quit";
 
 /// Set by X, so that opening JCentic Hub again starts with the loading screen.
 static CLOSED: AtomicBool = AtomicBool::new(false);
+/// Tells one closing from the next, so an earlier one cannot hide the window.
+static CLOSINGS: AtomicU64 = AtomicU64::new(0);
 
-/// Time for the screens to draw their cover before the window goes.
-const COVERING: Duration = Duration::from_millis(150);
+/// The time the screens take to play the opening backwards.
+const CLOSING: Duration = Duration::from_millis(1500);
 
-/// Puts the window away in the tray, with the loading screen already over it.
+/// Puts the window away in the tray, after the opening has played backwards.
 pub fn close(app: &AppHandle) -> tauri::Result<()> {
-    CLOSED.store(true, Ordering::SeqCst);
+    // A second press of X while it is closing changes nothing.
+    if CLOSED.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
+    let number = CLOSINGS.fetch_add(1, Ordering::SeqCst) + 1;
     tell_screens(app, "jhub-close")?;
+    let wait = if crate::fly::animations_on() {
+        CLOSING
+    } else {
+        Duration::ZERO
+    };
 
     let app = app.clone();
     thread::spawn(move || {
-        thread::sleep(COVERING);
+        thread::sleep(wait);
         // Not if it was opened again in the meantime.
-        if !CLOSED.load(Ordering::SeqCst) {
+        if !CLOSED.load(Ordering::SeqCst) || CLOSINGS.load(Ordering::SeqCst) != number {
             return;
         }
         if let Some(main) = app.get_webview_window(crate::MAIN) {

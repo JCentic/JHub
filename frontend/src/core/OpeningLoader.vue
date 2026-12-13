@@ -1,7 +1,8 @@
-<!-- The opening: the name, a counter, then the screen splits to show the page. -->
+<!-- The opening: the name, a counter, then the screen splits to show the page.
+     Closing the desktop window plays it backwards. -->
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
-import { covered, held } from './preloader'
+import { closing, covered } from './preloader'
 import WordMark from './WordMark.vue'
 
 const emit = defineEmits(['done'])
@@ -9,6 +10,9 @@ const emit = defineEmits(['done'])
 const COUNT_MS = 2200
 const HOLD_MS = 350
 const EXIT_MS = 1100
+// Backwards it is quicker. Together they fit in the time the desktop app waits.
+const SHUT_MS = 500
+const COUNT_DOWN_MS = 800
 
 const date = new Date().toLocaleDateString(undefined, {
   month: 'long',
@@ -16,8 +20,11 @@ const date = new Date().toLocaleDateString(undefined, {
   year: 'numeric',
 })
 
-const progress = ref(0)
-const leaving = ref(false)
+// Read once: each replay makes a new loader.
+const backwards = closing.value
+const progress = ref(backwards ? 1 : 0)
+// Backwards, the halves start apart.
+const leaving = ref(backwards)
 let frame
 let timer
 let start
@@ -33,6 +40,21 @@ function count(now) {
   else timer = setTimeout(leave, HOLD_MS)
 }
 
+function countDown(now) {
+  start ??= now
+  const t = Math.min((now - start) / COUNT_DOWN_MS, 1)
+  progress.value = 1 - ease(t)
+  if (t < 1) frame = requestAnimationFrame(countDown)
+}
+
+// The halves meet over the page, then the counter runs down and stays.
+function shut() {
+  leaving.value = false
+  timer = setTimeout(() => {
+    frame = requestAnimationFrame(countDown)
+  }, SHUT_MS)
+}
+
 function leave() {
   if (leaving.value) return
   leaving.value = true
@@ -42,9 +64,16 @@ function leave() {
   timer = setTimeout(() => emit('done'), EXIT_MS)
 }
 
-// Any key or click skips it. The key still reaches the PIN box behind.
+// Any key or click skips the opening. The key still reaches the PIN box behind.
 onMounted(() => {
-  if (!held.value) frame = requestAnimationFrame(count)
+  if (backwards) {
+    // One frame with the halves apart first, so they are seen to close.
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(shut)
+    })
+    return
+  }
+  frame = requestAnimationFrame(count)
   window.addEventListener('keydown', leave)
   window.addEventListener('pointerdown', leave)
 })
@@ -57,7 +86,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="loader" :class="{ leaving }" role="status" aria-label="Opening JCentic Hub">
+  <div
+    class="loader"
+    :class="{ leaving, backwards }"
+    role="status"
+    :aria-label="backwards ? 'Closing JCentic Hub' : 'Opening JCentic Hub'"
+  >
     <div class="curtain top"></div>
     <div class="curtain bottom"></div>
 
@@ -119,6 +153,10 @@ onUnmounted(() => {
   transform: translateY(100%);
 }
 
+.backwards .curtain {
+  transition: transform 0.5s var(--curtain);
+}
+
 .stage {
   position: absolute;
   inset: 0;
@@ -134,6 +172,11 @@ onUnmounted(() => {
 .leaving .stage {
   opacity: 0;
   transform: scale(1.04);
+}
+
+/* The words wait until the halves have nearly met. */
+.backwards .stage {
+  transition-delay: 0.3s;
 }
 
 .meta {
