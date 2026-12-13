@@ -39,6 +39,7 @@ def list_tasks(session: SessionDep, done: bool = False):
             why=item.why,
             score=item.score,
             warning=item.warning,
+            xp=item.xp,
         )
         for item in service.list_ranked(session, local_now())
     ]
@@ -107,7 +108,7 @@ def unpin_task(task_id: int, session: SessionDep):
 @router.post("/{task_id}/finish", response_model=TaskReply)
 def finish_task(task_id: int, session: SessionDep):
     try:
-        return service.finish_task(session, task_id, utc_now())
+        return service.finish_task(session, task_id, utc_now(), local_now().date())
     except service.TaskNotFound:
         raise NOT_FOUND from None
 

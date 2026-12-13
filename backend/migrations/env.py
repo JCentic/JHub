@@ -4,6 +4,7 @@ from alembic import context
 
 import app.core.auth.models  # noqa: F401  (loads the login tables)
 import app.core.settings.models  # noqa: F401  (loads the settings table)
+import app.core.xp.models  # noqa: F401  (loads the XP table)
 from app.core.config import database_path
 from app.core.db import Base, create_db_engine
 from app.modules import MODULES  # noqa: F401  (loads every tool's tables)

@@ -1,13 +1,14 @@
 """Task rules. The current time is passed in, so tests can fake it."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.settings.service import get_settings, save_settings
+from app.core.xp import service as xp
 from app.modules.tasks.models import Task
-from app.modules.tasks.ranking import Ranked, rank
+from app.modules.tasks.ranking import Ranked, rank, xp_for
 from app.modules.tasks.schemas import (
     RankingSettings,
     RankingSettingsUpdate,
@@ -133,18 +134,23 @@ def update_task(session: Session, task_id: int, data: TaskUpdate) -> Task:
     return task
 
 
-def finish_task(session: Session, task_id: int, now: datetime) -> Task:
+def finish_task(session: Session, task_id: int, now: datetime, today: date) -> Task:
+    """`now` is UTC. `today` is the local date, for the daily XP limit."""
     task = get_task(session, task_id)
     if task.completed_at is None:
         task.completed_at = now
+        worth = xp_for(task, load_settings(session))
+        xp.give(session, MODULE, task.id, worth, today)
         session.commit()
     return task
 
 
 def reopen_task(session: Session, task_id: int) -> Task:
     task = get_task(session, task_id)
-    task.completed_at = None
-    session.commit()
+    if task.completed_at is not None:
+        task.completed_at = None
+        xp.take_back(session, MODULE, task.id)
+        session.commit()
     return task
 
 

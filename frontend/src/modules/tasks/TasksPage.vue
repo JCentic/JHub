@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import ConfirmDialog from '../../core/ConfirmDialog.vue'
+import { loadXp } from '../../core/xp'
 import * as api from './api'
 import NextTask from './NextTask.vue'
 import TaskForm from './TaskForm.vue'
@@ -25,6 +26,8 @@ const today = new Date().toLocaleDateString(undefined, {
 })
 
 async function load() {
+  // Finishing and undoing change XP, so it is read again with the list.
+  loadXp()
   try {
     tasks.value = await api.listTasks()
     loaded.value = true

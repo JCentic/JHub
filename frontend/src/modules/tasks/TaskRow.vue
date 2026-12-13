@@ -1,4 +1,5 @@
 <script setup>
+import { xpGain } from '../../core/xp'
 import { reason, reasonColor } from './format'
 
 defineProps({ task: { type: Object, required: true } })
@@ -12,6 +13,9 @@ defineEmits(['finish', 'edit'])
       <span class="title head">{{ task.title }}</span>
       <span class="why" :style="{ color: reasonColor(task) }">{{ reason(task) }}</span>
     </button>
+    <span class="worth head">
+      <template v-if="xpGain(task.xp)">+{{ xpGain(task.xp) }} XP</template>
+    </span>
     <button class="check" :aria-label="`Finish ${task.title}`" @click="$emit('finish', task)">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M5 13l4 4L19 7" />
@@ -23,7 +27,7 @@ defineEmits(['finish', 'edit'])
 <style scoped>
 li {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 40px;
+  grid-template-columns: 48px minmax(0, 1fr) auto 40px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
@@ -55,6 +59,11 @@ li {
 
 .why {
   font-size: 12px;
+}
+
+.worth {
+  font-size: 14px;
+  color: var(--success);
 }
 
 .check {
