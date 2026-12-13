@@ -366,7 +366,7 @@ pub fn water_done(app: AppHandle) {
 }
 
 /// False when "Animation effects" is turned off in Windows.
-fn animations_on() -> bool {
+pub fn animations_on() -> bool {
     let mut on: i32 = 1;
     unsafe {
         SystemParametersInfoW(
