@@ -1,0 +1,28 @@
+from logging.config import fileConfig
+
+from alembic import context
+
+from app.core.config import database_path
+from app.core.db import Base, create_db_engine
+from app.modules import MODULES  # noqa: F401  (loads every tool's tables)
+
+if context.config.config_file_name is not None:
+    fileConfig(context.config.config_file_name, disable_existing_loggers=False)
+
+
+def run_migrations() -> None:
+    # Batch mode rebuilds a table by dropping the old one. With foreign keys on,
+    # that fails or deletes related rows, so they are off while migrating.
+    engine = create_db_engine(database_path(), foreign_keys=False)
+    with engine.connect() as connection:
+        context.configure(
+            connection=connection,
+            target_metadata=Base.metadata,
+            render_as_batch=True,
+        )
+        with context.begin_transaction():
+            context.run_migrations()
+    engine.dispose()
+
+
+run_migrations()
