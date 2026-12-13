@@ -7,8 +7,9 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from app.core.auth.dependencies import require_login
 from app.core.auth.router import router as auth_router
 from app.core.health import router as health_router
+from app.core.jobs import lifespan
 from app.core.profile.router import router as profile_router
-from app.core.trash.job import lifespan
+from app.core.reminders.router import router as reminders_router
 from app.core.trash.router import router as trash_router
 from app.core.xp.router import router as xp_router
 from app.modules import MODULES
@@ -25,10 +26,12 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(title="JHub", lifespan=lifespan)
     app.state.trash = [m.trash for m in modules if hasattr(m, "trash")]
+    app.state.reminders = [m.reminders for m in modules if hasattr(m, "reminders")]
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
     app.include_router(health_router, prefix="/api")
     app.include_router(auth_router, prefix="/api/v1")
-    for core_router in (xp_router, profile_router, trash_router):
+    core_routers = (xp_router, profile_router, trash_router, reminders_router)
+    for core_router in core_routers:
         app.include_router(
             core_router, prefix="/api/v1", dependencies=[Depends(require_login)]
         )
