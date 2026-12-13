@@ -1,21 +1,33 @@
 from pathlib import Path
 from types import ModuleType
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
+from app.core.auth.dependencies import require_login
+from app.core.auth.router import router as auth_router
 from app.core.health import router as health_router
 from app.modules import MODULES
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+# Refuses requests sent to any other name, so a website cannot point its own
+# address at this computer and talk to JHub.
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 
 def create_app(
     frontend_dist: Path = FRONTEND_DIST, modules: list[ModuleType] = MODULES
 ) -> FastAPI:
     app = FastAPI(title="JHub")
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
     app.include_router(health_router, prefix="/api")
+    app.include_router(auth_router, prefix="/api/v1")
+    # Every tool needs a signed-in request, so a new one is protected by default.
     for module in modules:
-        app.include_router(module.router, prefix="/api/v1")
+        app.include_router(
+            module.router, prefix="/api/v1", dependencies=[Depends(require_login)]
+        )
 
     if (frontend_dist / "index.html").is_file():
         app.frontend("/", directory=frontend_dist, fallback="index.html")

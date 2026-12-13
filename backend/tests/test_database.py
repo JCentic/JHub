@@ -55,3 +55,11 @@ def test_migrations_run_on_a_new_database(tmp_path, monkeypatch):
     command.upgrade(Config(str(ALEMBIC_INI)), "head")
 
     assert (tmp_path / "jhub.db").is_file()
+
+
+def test_no_migration_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setenv("JHUB_DATA_DIR", str(tmp_path))
+    config = Config(str(ALEMBIC_INI))
+    command.upgrade(config, "head")
+
+    command.check(config)  # fails if a table changed without a migration

@@ -2,6 +2,7 @@ from logging.config import fileConfig
 
 from alembic import context
 
+import app.core.auth.models  # noqa: F401  (loads the login tables)
 from app.core.config import database_path
 from app.core.db import Base, create_db_engine
 from app.modules import MODULES  # noqa: F401  (loads every tool's tables)
