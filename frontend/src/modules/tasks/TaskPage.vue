@@ -1,7 +1,7 @@
 <!-- One task laid out for reading. Changing it happens in the form. -->
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import ConfirmDialog from '../../core/ConfirmDialog.vue'
 import { loadXp, xpGain } from '../../core/xp'
 import * as api from './api'
@@ -105,10 +105,6 @@ onMounted(() => {
 
 <template>
   <main>
-    <div class="top">
-      <RouterLink :to="{ name: 'tasks' }" class="pill back">← To-do list</RouterLink>
-    </div>
-
     <p v-if="error" class="error" role="alert">
       {{ error }} <button class="link" @click="load">Try again</button>
     </p>
@@ -180,19 +176,7 @@ onMounted(() => {
 
 <style scoped>
 main {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 24px 24px 96px;
-}
-
-.top {
-  display: flex;
-  margin-bottom: 24px;
-}
-
-.back {
-  color: var(--text);
-  text-decoration: none;
+  padding: 24px 24px 0;
 }
 
 h1 {

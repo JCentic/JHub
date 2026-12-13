@@ -46,6 +46,8 @@ def list_tasks(session: SessionDep, done: bool = False):
             score=item.score,
             warning=item.warning,
             xp=item.xp,
+            needed_hours=item.needed_hours,
+            free_hours=item.free_hours,
         )
         for item in service.list_ranked(session, local_now())
     ]

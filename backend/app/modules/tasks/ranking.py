@@ -35,6 +35,8 @@ class Ranked:
     score: float | None = None
     warning: bool = False
     xp: int = 0  # what finishing it is worth, before the daily limit
+    needed_hours: float = 0
+    free_hours: float | None = None  # only for a date after today
 
 
 def rank(tasks: list[Task], settings: RankingSettings, now: datetime) -> list[Ranked]:
@@ -47,11 +49,16 @@ def rank(tasks: list[Task], settings: RankingSettings, now: datetime) -> list[Ra
 def _place(task: Task, settings: RankingSettings, now: datetime) -> tuple:
     """Return the sort key and the result for one task."""
     order = list(Group).index
+    needed = _hours_needed(task, settings)
+    have = None
+    if task.due_date is not None and task.due_date > now.date():
+        have = _free_hours(now.date(), task.due_date, settings)
 
     def placed(group: Group, key: tuple, why: str, **extra) -> tuple:
         full_key = (order(group), *key, task.created_at, task.id)
         worth = xp_for(task, settings)
-        return full_key, Ranked(task, group, why, xp=worth, **extra)
+        times = {"needed_hours": round(needed, 4), "free_hours": have}
+        return full_key, Ranked(task, group, why, xp=worth, **times, **extra)
 
     if task.pinned_position is not None:
         return placed(Group.PINNED, (task.pinned_position,), "Pinned by you")
@@ -63,14 +70,11 @@ def _place(task: Task, settings: RankingSettings, now: datetime) -> tuple:
     if due_at < now:
         return placed(Group.OVERDUE, (due_at,), _overdue_text(task, now))
 
-    needed = _hours_needed(task, settings)
-
     if task.due_date == now.date():
         at = f" at {_clock(task.due_time)}" if task.due_time else ""
         why = f"Due today{at}, needs about {_needs_text(task, needed)}"
         return placed(Group.DUE_TODAY, (due_at, -needed), why)
 
-    have = _free_hours(now.date(), task.due_date, settings)
     score = needed / have if have > 0 else inf
     days = (task.due_date - now.date()).days
     when = "tomorrow" if days == 1 else f"in {days} days"

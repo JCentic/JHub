@@ -1,26 +1,6 @@
-// Whole days from today to a "YYYY-MM-DD" date, on this computer's calendar.
-function daysUntil(isoDate) {
-  const [year, month, day] = isoDate.split('-').map(Number)
-  const today = new Date()
-  const from = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
-  return (Date.UTC(year, month - 1, day) - from) / 86_400_000
-}
-
-// The big number in the circle beside the top task.
-export function keyFigure(task) {
-  if (task.score !== null) {
-    return { big: `${Math.round(task.score * 100)}%`, small: 'of free time' }
-  }
-  if (task.warning) return { big: '!', small: 'no free time' }
-  if (!task.due_date) return { big: 'Any', small: 'time' }
-
-  const days = daysUntil(task.due_date)
-  if (days < 0) return { big: `${-days}d`, small: 'late' }
-  if (days === 0) {
-    const small = task.group === 'overdue' ? 'late today' : 'due today'
-    return { big: task.due_time ? task.due_time.slice(0, 5) : 'Now', small }
-  }
-  return { big: `${days}d`, small: 'left' }
+export function hours(value) {
+  if (value > 0 && value < 1) return `${Math.round(value * 60)} min`
+  return `${Math.round(value * 10) / 10} h`
 }
 
 export function reasonColor(task) {

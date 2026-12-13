@@ -1,68 +1,69 @@
 <script setup>
-import { RouterLink, RouterView, useRoute } from 'vue-router'
-import ProfileHeader from './core/ProfileHeader.vue'
-import ReminderStatus from './core/ReminderStatus.vue'
+import { RouterView } from 'vue-router'
+import AppFrame from './core/AppFrame.vue'
+import { launch } from './core/launch'
 import SignIn from './core/SignIn.vue'
 import { token } from './core/session'
-import { menu } from './modules'
 
-const route = useRoute()
-
-// The trash belongs to every tool, so it always comes last.
-const links = [...menu, { to: '/trash', label: 'Trash' }]
+const HOME = { to: '/', label: 'Home' }
 </script>
 
 <template>
-  <RouterView v-if="token && route.meta.bare" />
-  <div v-else-if="token" class="page">
-    <RouterLink to="/" class="to-tools">← Tools</RouterLink>
-    <ProfileHeader />
-    <nav aria-label="Pages">
-      <RouterLink v-for="link in links" :key="link.to" :to="link.to" class="pill">
-        {{ link.label }}
-      </RouterLink>
-    </nav>
-    <RouterView />
-    <ReminderStatus />
-  </div>
+  <RouterView v-if="token" v-slot="{ Component, route }">
+    <Transition :name="launch.name" mode="out-in">
+      <component :is="Component" v-if="route.name === 'home'" key="home" class="home" />
+      <AppFrame
+        v-else
+        key="app"
+        :back="route.meta.back ?? HOME"
+        :style="{ transformOrigin: launch.origin }"
+      >
+        <component :is="Component" />
+      </AppFrame>
+    </Transition>
+  </RouterView>
   <SignIn v-else />
 </template>
 
-<style scoped>
-.page {
-  position: relative;
-  max-width: 720px;
-  margin: 0 auto;
-  padding-bottom: 96px;
+<style>
+/* Home to app: the app grows out of its icon. */
+.open-leave-active,
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.1s ease-out;
 }
 
-nav {
-  display: flex;
-  gap: 8px;
-  padding: 16px 24px 0;
+.open-enter-active {
+  transition:
+    opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1),
+    transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* On the cover, top left, opposite "Change cover". */
-.to-tools {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 1;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 12px;
-  text-decoration: none;
+.open-enter-from {
+  opacity: 0;
+  transform: scale(0.2);
 }
 
-nav a {
-  color: var(--muted);
-  text-decoration: none;
+/* App to home: it shrinks back. */
+.close-leave-active {
+  transition:
+    opacity 0.18s ease-out,
+    transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-nav a.router-link-exact-active {
-  background: var(--accent);
-  color: #fff;
+.close-leave-to {
+  opacity: 0;
+  transform: scale(0.2);
+}
+
+.close-enter-active {
+  transition: opacity 0.12s ease-out;
+}
+
+.open-leave-to,
+.page-enter-from,
+.page-leave-to,
+.close-enter-from {
+  opacity: 0;
 }
 </style>

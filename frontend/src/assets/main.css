@@ -110,8 +110,9 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Things only fade: nothing moves or grows. */
   * {
-    transition: none !important;
+    transition-property: opacity, color, background-color, border-color !important;
     animation: none !important;
   }
 }

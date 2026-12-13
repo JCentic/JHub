@@ -56,7 +56,6 @@ footer {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  padding: 32px 24px 0;
   font-size: 12px;
   color: var(--muted);
 }

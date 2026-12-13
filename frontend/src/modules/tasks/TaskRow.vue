@@ -3,11 +3,15 @@ import { xpGain } from '../../core/xp'
 import { allowDrop, draggedId, startDrag } from './drag'
 import { reason, reasonColor } from './format'
 import PinButton from './PinButton.vue'
+import TimeBar from './TimeBar.vue'
 
 const props = defineProps({
   task: { type: Object, required: true },
   // Pinned tasks below the first can also be moved up without dragging.
   canMoveUp: { type: Boolean, default: false },
+  grow: { type: Boolean, default: false },
+  // Being finished: the circle shows the check.
+  done: { type: Boolean, default: false },
 })
 const emit = defineEmits(['finish', 'open', 'pin', 'up', 'drop'])
 
@@ -19,11 +23,11 @@ function dropped(event) {
 
 <template>
   <li draggable="true" @dragstart="startDrag($event, task)" @dragover="allowDrop" @drop="dropped">
-    <span class="tile head" aria-hidden="true">{{ (task.tag || task.title).charAt(0) }}</span>
     <button class="body" :title="`Open ${task.title}`" @click="$emit('open', task)">
       <span class="title head">{{ task.title }}</span>
       <span class="why" :style="{ color: reasonColor(task) }">{{ reason(task) }}</span>
     </button>
+    <TimeBar :task="task" :grow="grow" />
     <span class="worth head">
       <template v-if="xpGain(task.xp)">+{{ xpGain(task.xp) }} XP</template>
     </span>
@@ -38,7 +42,13 @@ function dropped(event) {
       </button>
       <PinButton :task="task" @click="$emit('pin', task)" />
     </div>
-    <button class="check" :aria-label="`Finish ${task.title}`" @click="$emit('finish', task)">
+    <button
+      class="check"
+      :class="{ done }"
+      :aria-label="`Finish ${task.title}`"
+      :disabled="done"
+      @click="$emit('finish', task)"
+    >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M5 13l4 4L19 7" />
       </svg>
@@ -49,24 +59,16 @@ function dropped(event) {
 <style scoped>
 li {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto auto 40px;
+  grid-template-columns: minmax(0, 1fr) 144px 56px auto 40px;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 12px;
   border-radius: 20px;
-  background: var(--surface);
 }
 
-.tile {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 14px;
-  background: var(--track);
-  font-size: 22px;
-  text-transform: uppercase;
+li:hover,
+li:focus-within {
+  background: var(--surface);
 }
 
 .body {
@@ -118,6 +120,27 @@ li {
 .check:hover {
   border-color: var(--success);
   color: var(--success);
+}
+
+.check.done {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--bg);
+  opacity: 1;
+}
+
+.check path {
+  stroke-dasharray: 24;
+}
+
+.check.done path {
+  animation: draw 0.15s ease-out both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 24;
+  }
 }
 
 svg {
