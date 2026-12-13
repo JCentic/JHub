@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 import app.core.auth.models  # noqa: F401  (registers the login tables)
 from app.core.db import Base, create_db_engine, get_session
 from app.main import create_app
+from app.modules import MODULES
 
 BASE_URL = "http://127.0.0.1"
 
@@ -30,11 +31,11 @@ def session(engine):
 
 @pytest.fixture
 def client(engine, tmp_path):
-    """A server with one demo tool, using the test database."""
+    """A server with every tool and one demo tool, using the test database."""
     demo = ModuleType("demo")
     demo.router = APIRouter(prefix="/demo")
     demo.router.add_api_route("/ping", lambda: {"ping": "pong"})
-    app = create_app(frontend_dist=tmp_path, modules=[demo])
+    app = create_app(frontend_dist=tmp_path, modules=[demo, *MODULES])
 
     def test_session():
         with Session(engine) as session:
