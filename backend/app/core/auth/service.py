@@ -79,6 +79,18 @@ def change_pin(
         session.commit()
 
 
+def reset_pin(session: Session, new_pin: str) -> None:
+    """For a forgotten PIN, from the command line only. Signs out everywhere."""
+    account = session.get(Account, ACCOUNT_ID)
+    if account is None:
+        raise NotSetUp
+    account.pin_hash = _password_hash.hash(new_pin)
+    account.failed_attempts = 0
+    account.locked_until = None
+    session.execute(delete(Token))
+    session.commit()
+
+
 def _check_pin(session: Session, pin: str, now: datetime) -> Account:
     """Return the account if the PIN is right. Wrong tries count towards a lock."""
     account = session.get(Account, ACCOUNT_ID)

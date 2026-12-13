@@ -27,7 +27,10 @@ class Base(DeclarativeBase):
 
 def create_db_engine(path: Path, *, foreign_keys: bool = True) -> Engine:
     path.parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(URL.create("sqlite", database=str(path)))
+    # Errors reach the log without the text of tasks in them.
+    engine = create_engine(
+        URL.create("sqlite", database=str(path)), hide_parameters=True
+    )
 
     @event.listens_for(engine, "connect")
     def set_sqlite_pragmas(dbapi_connection, connection_record):
