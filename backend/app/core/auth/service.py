@@ -2,7 +2,7 @@
 
 import hashlib
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from threading import Lock
 
 from pwdlib import PasswordHash
@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.auth.models import Account, Token
+from app.core.clock import utc_now  # noqa: F401  (used as service.utc_now)
 
 MIN_PIN_LENGTH = 6
 MAX_PIN_LENGTH = 128
@@ -41,10 +42,6 @@ class Locked(Exception):
     def __init__(self, until: datetime):
         super().__init__("Sign-in is locked")
         self.until = until
-
-
-def utc_now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def is_set_up(session: Session) -> bool:
