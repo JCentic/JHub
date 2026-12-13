@@ -6,6 +6,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from app.core.auth.dependencies import require_login
 from app.core.auth.router import router as auth_router
+from app.core.errors import add_error_ids
 from app.core.health import router as health_router
 from app.core.jobs import lifespan
 from app.core.profile.router import router as profile_router
@@ -32,6 +33,7 @@ def create_app(
     app.state.trash = [m.trash for m in modules if hasattr(m, "trash")]
     app.state.reminders = [m.reminders for m in modules if hasattr(m, "reminders")]
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
+    add_error_ids(app)
     app.include_router(health_router, prefix="/api")
     app.include_router(auth_router, prefix="/api/v1")
     core_routers = (xp_router, profile_router, trash_router, reminders_router)
