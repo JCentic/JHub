@@ -28,6 +28,10 @@ A thin Tauri window over the running server, in `desktop/`. It needs Rust and th
 Microsoft C++ build tools. To run it, use `npm install` once and then
 `npm run dev` in `desktop`.
 
+Minimizing turns the window into black water that flows into a small pill at the
+top of the screen. Click the pill to pour it back. With "Animation effects" off in
+Windows, the window is simply swapped for the pill.
+
 ## Development
 
 Test data lives in `data/`. Run `uv run fastapi dev --port 8001` in `backend` and
