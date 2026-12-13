@@ -8,7 +8,10 @@ import { doors } from './preloader'
   <div v-if="doors" class="doors" :class="doors" aria-hidden="true">
     <div class="door left"></div>
     <div class="door right"></div>
-    <div class="words"><span>Welcome</span> <em>back</em></div>
+    <div class="words">
+      <template v-if="doors === 'closing'"><span>Rest</span> <em>well</em></template>
+      <template v-else><span>Welcome</span> <em>back</em></template>
+    </div>
   </div>
 </template>
 
