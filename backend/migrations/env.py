@@ -11,7 +11,10 @@ from app.core.config import database_path
 from app.core.db import Base, create_db_engine
 from app.modules import MODULES  # noqa: F401  (loads every tool's tables)
 
-if context.config.config_file_name is not None:
+# JHub sets up its own log when it updates the database at start.
+if context.config.config_file_name is not None and context.config.attributes.get(
+    "configure_logger", True
+):
     fileConfig(context.config.config_file_name, disable_existing_loggers=False)
 
 

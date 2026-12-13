@@ -22,9 +22,13 @@ ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 
 def create_app(
-    frontend_dist: Path = FRONTEND_DIST, modules: list[ModuleType] = MODULES
+    frontend_dist: Path = FRONTEND_DIST,
+    modules: list[ModuleType] = MODULES,
+    docs: bool = True,
 ) -> FastAPI:
-    app = FastAPI(title="JHub", lifespan=lifespan)
+    # The API pages are for development. Daily use turns them off.
+    hidden = {} if docs else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    app = FastAPI(title="JHub", lifespan=lifespan, **hidden)
     app.state.trash = [m.trash for m in modules if hasattr(m, "trash")]
     app.state.reminders = [m.reminders for m in modules if hasattr(m, "reminders")]
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
