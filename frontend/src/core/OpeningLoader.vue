@@ -101,7 +101,8 @@ onUnmounted(() => {
         <span>{{ date }}</span>
       </div>
 
-      <WordMark class="name" :delay="0.15" />
+      <!-- Backwards, the letters start to sink so the last is gone as the count ends. -->
+      <WordMark class="name" :delay="backwards ? 0.35 : 0.15" :backwards="backwards" />
 
       <div class="foot">
         <div class="counter">
