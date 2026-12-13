@@ -22,6 +22,12 @@ Then open http://localhost:8000. It starts by itself each time you sign in.
 Your data and the log (`jhub.log`) are in `%LOCALAPPDATA%\JHub`. The database is
 updated at start only while this folder is on `main`.
 
+## Desktop window
+
+A thin Tauri window over the running server, in `desktop/`. It needs Rust and the
+Microsoft C++ build tools. To run it, use `npm install` once and then
+`npm run dev` in `desktop`.
+
 ## Development
 
 Test data lives in `data/`. Run `uv run fastapi dev --port 8001` in `backend` and
