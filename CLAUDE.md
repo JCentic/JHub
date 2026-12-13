@@ -5,7 +5,7 @@ A personal, local, Windows-only app with many small tools. The first is a to-do 
 ## Read first
 
 - `docs/architecture.md`: stack, module rules, quality standards
-- `docs/design.md`: follow it for all UI work (not filled in yet)
+- `docs/design.md`: follow it for all UI work
 - `docs/testing.md`: test, lint and format commands
 - `docs/JHub-plan.md` and `docs/ranking-rule-plan.md`: what to build
 
