@@ -10,9 +10,11 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(method, url, body) {
+async function send(method, url, body) {
   const headers = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // A file upload sets its own content type.
+  const isForm = body instanceof FormData
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   const sentToken = token.value
   if (sentToken) headers.Authorization = `Bearer ${sentToken}`
 
@@ -21,18 +23,29 @@ export async function request(method, url, body) {
     response = await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: isForm || body === undefined ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(UNREACHABLE, 0)
   }
 
-  if (response.status === 204) return null
+  if (response.ok) return response
   const data = await response.json().catch(() => null)
-  if (response.ok) return data
 
   // The saved token no longer works, so go back to the sign-in screen.
   if (response.status === 401 && sentToken) setToken(null)
   const detail = Array.isArray(data?.detail) ? data.detail[0]?.msg : data?.detail
   throw new ApiError(detail || UNREACHABLE, response.status)
+}
+
+export async function request(method, url, body) {
+  const response = await send(method, url, body)
+  if (response.status === 204) return null
+  return response.json()
+}
+
+// For pictures, which cannot be loaded by an address alone: it has no token.
+export async function requestFile(url) {
+  const response = await send('GET', url)
+  return response.blob()
 }

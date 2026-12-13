@@ -8,8 +8,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 import app.core.auth.models  # (registers the login tables)
+import app.core.files.models  # (registers the file table)
 import app.core.xp.models  # noqa: F401  (registers the XP table)
 from app.core.db import Base, create_db_engine, get_session
+from app.core.files.service import get_files_dir
 from app.main import create_app
 from app.modules import MODULES
 
@@ -43,4 +45,6 @@ def client(engine, tmp_path):
             yield session
 
     app.dependency_overrides[get_session] = test_session
+    # Uploads made by tests never reach the real data folder.
+    app.dependency_overrides[get_files_dir] = lambda: tmp_path / "files"
     return TestClient(app, base_url=BASE_URL)

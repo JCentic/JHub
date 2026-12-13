@@ -3,6 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 
 import app.core.auth.models  # noqa: F401  (loads the login tables)
+import app.core.files.models  # noqa: F401  (loads the file table)
 import app.core.settings.models  # noqa: F401  (loads the settings table)
 import app.core.xp.models  # noqa: F401  (loads the XP table)
 from app.core.config import database_path

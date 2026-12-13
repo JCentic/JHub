@@ -1,7 +1,31 @@
-<!-- The cover and picture are placeholders until picture uploads exist. -->
+<!-- Cover, picture and level. A drawing and initials show until a picture is chosen. -->
 <script setup>
 import { computed, onUnmounted, ref, watch } from 'vue'
+import { changePicture, loadPictures, pictures } from './profile'
 import { loadXp, xp } from './xp'
+
+const TYPES = 'image/png,image/jpeg,image/webp,image/gif'
+const error = ref('')
+const saving = ref(false)
+
+async function choose(slot, event) {
+  const input = event.target
+  const file = input.files[0]
+  // Cleared, so choosing the same file again still counts as a change.
+  input.value = ''
+  if (!file) return
+  error.value = ''
+  saving.value = true
+  try {
+    await changePicture(slot, file)
+  } catch (problem) {
+    error.value = problem.message
+  } finally {
+    saving.value = false
+  }
+}
+
+loadPictures().catch((problem) => (error.value = problem.message))
 
 const percent = computed(() => (xp.value ? (xp.value.into_level / xp.value.level_size) * 100 : 0))
 
@@ -35,12 +59,25 @@ onUnmounted(() => clearTimeout(timer))
 
 <template>
   <header>
-    <svg viewBox="0 0 640 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="640" height="150" fill="#22306b" />
-      <circle cx="520" cy="30" r="90" fill="#3d7bff" />
-      <circle cx="520" cy="30" r="52" fill="#7fa8ff" />
-      <path d="M0 150 L150 60 L250 120 L360 40 L520 150Z" fill="#121a45" />
-    </svg>
+    <div class="cover">
+      <img v-if="pictures.cover" :src="pictures.cover" alt="Your cover" />
+      <svg v-else viewBox="0 0 640 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="640" height="150" fill="#22306b" />
+        <circle cx="520" cy="30" r="90" fill="#3d7bff" />
+        <circle cx="520" cy="30" r="52" fill="#7fa8ff" />
+        <path d="M0 150 L150 60 L250 120 L360 40 L520 150Z" fill="#121a45" />
+      </svg>
+      <label class="change-cover">
+        Change cover
+        <input
+          class="file"
+          type="file"
+          :accept="TYPES"
+          :disabled="saving"
+          @change="choose('cover', $event)"
+        />
+      </label>
+    </div>
     <div class="profile">
       <div class="avatar">
         <svg class="ring" viewBox="0 0 124 124" aria-hidden="true">
@@ -55,7 +92,19 @@ onUnmounted(() => clearTimeout(timer))
             :style="{ opacity: percent ? 1 : 0 }"
           />
         </svg>
-        <span class="initials head" aria-hidden="true">JH</span>
+        <label class="photo">
+          <img v-if="pictures.picture" :src="pictures.picture" alt="Your picture" />
+          <span v-else class="initials head" aria-hidden="true">JH</span>
+          <span class="hint" aria-hidden="true">Change</span>
+          <input
+            class="file"
+            type="file"
+            aria-label="Change your picture"
+            :accept="TYPES"
+            :disabled="saving"
+            @change="choose('picture', $event)"
+          />
+        </label>
         <span v-if="xp" class="level head">LV {{ xp.level }}</span>
       </div>
       <div class="info">
@@ -73,6 +122,7 @@ onUnmounted(() => clearTimeout(timer))
         <span class="progress">{{ progress }}</span>
       </div>
     </div>
+    <p v-if="error" class="error message" role="alert">{{ error }}</p>
     <div class="reward-area" role="status">
       <span v-if="reward" :key="reward.key" class="reward head" :class="{ big: reward.levelUp }">
         {{ reward.text }}
@@ -82,11 +132,81 @@ onUnmounted(() => clearTimeout(timer))
 </template>
 
 <style scoped>
-header > svg {
+.cover {
+  position: relative;
+  height: 150px;
+  overflow: hidden;
+  border-radius: 0 0 28px 28px;
+}
+
+.cover > svg,
+.cover > img {
   display: block;
   width: 100%;
-  height: 150px;
-  border-radius: 0 0 28px 28px;
+  height: 100%;
+  object-fit: cover;
+}
+
+.change-cover {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* Hidden from view but still reachable with the keyboard. */
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  opacity: 0;
+}
+
+label:has(.file:focus-visible) {
+  outline: 3px solid var(--success);
+  outline-offset: 2px;
+}
+
+.photo {
+  position: absolute;
+  inset: 14px;
+  display: block;
+  overflow: hidden;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+  font-weight: 600;
+  opacity: 0;
+}
+
+.photo:hover .hint,
+.photo:focus-within .hint {
+  opacity: 1;
+}
+
+.message {
+  padding: 8px 24px 0;
 }
 
 .profile {
@@ -126,12 +246,11 @@ header > svg {
 }
 
 .initials {
-  position: absolute;
-  inset: 14px;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
   background: var(--accent);
   color: #fff;
   font-size: 38px;
