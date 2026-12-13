@@ -1,0 +1,90 @@
+/*
+ * The black water pill. The pill window uses it, and so does the water layer,
+ * so the pill that fills up is the same one that stays.
+ */
+.pill {
+  position: relative;
+  display: block;
+  width: 240px;
+  height: 44px;
+}
+/* The filter melts the shapes into one body of water. */
+.pill .goo {
+  position: absolute;
+  inset: 0;
+  filter: url(#goo);
+}
+.pill i {
+  position: absolute;
+  background: #08090c;
+  border-radius: 99px;
+}
+.pill .base {
+  left: 26px;
+  top: -14px;
+  width: 188px;
+  height: 20px;
+}
+.pill .core {
+  left: 70px;
+  top: -14px;
+  width: 100px;
+  height: 40px;
+}
+.pill .bulb {
+  top: -6px;
+  width: 36px;
+  height: 22px;
+  animation: sway 3.2s ease-in-out infinite alternate;
+}
+.pill .bulb.left {
+  left: 48px;
+}
+.pill .bulb.right {
+  left: 156px;
+  animation-delay: -1.6s;
+}
+.pill .drip {
+  top: 0;
+  width: 11px;
+  height: 14px;
+  animation: drip 3s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+}
+.pill .drip.left {
+  left: 54px;
+}
+.pill .drip.right {
+  left: 174px;
+  animation-delay: -1.4s;
+}
+.pill .name {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  right: 0;
+  color: #fff;
+  text-align: center;
+  font: 700 13px Nunito, 'Segoe UI Variable', 'Segoe UI', sans-serif;
+}
+@keyframes sway {
+  from {
+    transform: translateX(-6px) scale(0.92, 1);
+  }
+  to {
+    transform: translateX(6px) scale(1.08, 1.15);
+  }
+}
+@keyframes drip {
+  0%,
+  100% {
+    transform: translateY(0) scale(0.7);
+  }
+  60% {
+    transform: translateY(15px) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill i {
+    animation: none;
+  }
+}

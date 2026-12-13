@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>JCentic Hub water</title>
+    <link rel="stylesheet" href="pill.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        user-select: none;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+        visibility: hidden;
+      }
+      canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+      /* The filter melts drops that touch into one body of water. */
+      #water {
+        filter: url(#melt);
+      }
+      #stage .pill {
+        position: absolute;
+        top: 0;
+        transform-origin: 50% 0;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" aria-hidden="true">
+      <filter id="goo">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
+        <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" />
+      </filter>
+      <filter id="melt" x="-10%" y="-10%" width="120%" height="120%">
+        <feGaussianBlur id="melting" in="SourceGraphic" stdDeviation="7" result="blur" />
+        <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" />
+      </filter>
+    </svg>
+    <div id="stage" aria-hidden="true">
+      <canvas id="water"></canvas>
+      <canvas id="window"></canvas>
+      <div class="pill">
+        <div class="goo">
+          <i class="base"></i><i class="bulb left"></i><i class="bulb right"></i>
+          <i class="drip left"></i><i class="drip right"></i><i class="core"></i>
+        </div>
+        <span class="name">JHub</span>
+      </div>
+    </div>
+    <script>
+      const stage = document.getElementById('stage')
+      const water = document.getElementById('water')
+      const front = document.getElementById('window')
+      const pill = stage.querySelector('.pill')
+      const name = stage.querySelector('.name')
+      const BLACK = '#08090c'
+      // One frame of the animation, at 60 a second.
+      const TICK = 1000 / 60
+
+      // The water is a few hundred particles. Each pushes its neighbors away
+      // when crowded and holds on to them when spread out, which gives it
+      // weight, splashes and a surface that pulls together.
+      const REACH = 30
+      const REST = 1.1
+      const STIFF = 0.32
+      const NEAR = 0.55
+
+      function relax(list) {
+        const grid = new Map()
+        for (const p of list) {
+          const key = Math.floor(p.x / REACH) * 10000 + Math.floor(p.y / REACH)
+          const cell = grid.get(key)
+          if (cell) cell.push(p)
+          else grid.set(key, [p])
+        }
+        for (const p of list) {
+          const cx = Math.floor(p.x / REACH)
+          const cy = Math.floor(p.y / REACH)
+          const near = []
+          let crowd = 0
+          let closeCrowd = 0
+          for (let dx = -1; dx <= 1; dx += 1) {
+            for (let dy = -1; dy <= 1; dy += 1) {
+              for (const q of grid.get((cx + dx) * 10000 + cy + dy) || []) {
+                if (q === p) continue
+                const ox = q.x - p.x
+                const oy = q.y - p.y
+                const d = Math.sqrt(ox * ox + oy * oy)
+                if (d >= REACH || d <= 0.01) continue
+                const u = 1 - d / REACH
+                crowd += u * u
+                closeCrowd += u * u * u
+                near.push([q, ox / d, oy / d, u])
+              }
+            }
+          }
+          let press = STIFF * (crowd - REST)
+          if (press < 0) press *= 0.45
+          const pressNear = NEAR * closeCrowd
+          let sx = 0
+          let sy = 0
+          for (const [q, nx, ny, u] of near) {
+            const push = (press * u + pressNear * u * u) * 0.5
+            q.x += nx * push
+            q.y += ny * push
+            sx -= nx * push
+            sy -= ny * push
+          }
+          p.x += sx
+          p.y += sy
+        }
+      }
+
+      function advance(list, pull) {
+        for (const p of list) {
+          pull(p)
+          const speed = Math.hypot(p.vx, p.vy)
+          if (speed > 13) {
+            p.vx *= 13 / speed
+            p.vy *= 13 / speed
+          }
+          p.px = p.x
+          p.py = p.y
+          p.x += p.vx
+          p.y += p.vy
+        }
+        relax(list)
+        for (const p of list) {
+          p.vx = (p.x - p.px) * 0.99
+          p.vy = (p.y - p.py) * 0.99
+        }
+      }
+
+      // Works out the whole flight up before it is shown. It works in units in
+      // which the window has the same area whatever its size, so it always takes
+      // as many particles and as long. Coming down is the same, played backwards.
+      function flightUp({ x, y, width, height, screenWidth }) {
+        let seed = 7
+        const random = () => {
+          seed = (seed * 16807) % 2147483647
+          return seed / 2147483647
+        }
+        const scale = Math.sqrt((width * height) / (440 * 300))
+        const left = x / scale
+        const top = y / scale
+        const wide = width / scale
+        const high = height / scale
+        const mouthX = screenWidth / 2 / scale
+        const mouth = Math.max(40, 90 / scale)
+
+        const columns = Math.max(2, Math.round((wide - 24) / 16) + 1)
+        const rows = Math.max(2, Math.round((high - 14) / 16) + 1)
+        const list = []
+        for (let row = 0; row < rows; row += 1) {
+          for (let column = 0; column < columns; column += 1) {
+            const px = left + 12 + (column * (wide - 24)) / (columns - 1)
+            const py = top + 7 + (row * (high - 14)) / (rows - 1)
+            list.push({ x: px, y: py, vx: 0, vy: 0, far: Math.hypot((px - mouthX) * 0.6, py) })
+          }
+        }
+        // The nearest water leaves first, so the window stretches into a stream.
+        const nearest = Math.min(...list.map((p) => p.far))
+        const spread = Math.max(...list.map((p) => p.far)) - nearest || 1
+        for (const p of list) p.wait = ((p.far - nearest) / spread) * 70 + random() * 7
+
+        const count = list.length
+        const frames = []
+        let spray = []
+        let taken = 0
+        for (let step = 0; step < 168; step += 1) {
+          advance(list, (p) => {
+            if (step < p.wait) return
+            const strength = 0.11 + (step - p.wait) * 0.0045
+            const tx = mouthX - p.x
+            const ty = -40 - p.y
+            const d = Math.hypot(tx, ty) || 1
+            p.vx += (tx / d) * strength + tx * 0.0011
+            p.vy += (ty / d) * strength * 1.15
+            p.vx *= 0.975
+          })
+          for (let i = list.length - 1; i >= 0; i -= 1) {
+            const p = list[i]
+            if ((p.y < 20 && Math.abs(p.x - mouthX) < mouth) || step > 150) {
+              list.splice(i, 1)
+              taken += 1
+              if (taken % 14 === 0 && step < 135) {
+                spray.push({
+                  x: p.x,
+                  y: 18,
+                  vx: (random() - 0.5) * 7,
+                  vy: 1 + random() * 3.5,
+                  r: 4 + random() * 5,
+                  life: 30,
+                })
+              }
+            }
+          }
+          spray = spray.filter((drop) => {
+            drop.vy += 0.16
+            drop.x += drop.vx
+            drop.y += drop.vy
+            drop.r *= 0.965
+            drop.life -= 1
+            return drop.life > 0
+          })
+          if (step % 2 === 1) {
+            const dots = []
+            for (const p of list) dots.push(p.x, p.y, 12.5)
+            for (const drop of spray) dots.push(drop.x, drop.y, drop.r + 3)
+            const shown = Math.min(1, Math.max(0, (step - 2) / 16))
+            frames.push({ dots, fill: taken / count, picture: 1 - shown * shown * (3 - 2 * shown) })
+          }
+        }
+        return { frames, scale }
+      }
+
+      // The pill wobbles like a full drop when water hits it or leaves it.
+      let wobble = 0
+      let wobbleSpeed = 0
+      let lastFill = 0
+
+      function paint(frame, trip, scale, picture) {
+        const ink = water.getContext('2d')
+        ink.setTransform(1, 0, 0, 1, 0, 0)
+        ink.clearRect(0, 0, water.width, water.height)
+        const glass = front.getContext('2d')
+        glass.setTransform(1, 0, 0, 1, 0, 0)
+        glass.clearRect(0, 0, front.width, front.height)
+
+        // While the picture is solid, the water behind it is not needed.
+        if (!picture || frame.picture < 0.99) {
+          ink.setTransform(scale, 0, 0, scale, 0, 0)
+          ink.fillStyle = BLACK
+          const { dots } = frame
+          for (let i = 0; i < dots.length; i += 3) {
+            ink.beginPath()
+            ink.arc(dots[i], dots[i + 1], dots[i + 2], 0, 7)
+            ink.fill()
+          }
+        }
+        if (picture && frame.picture > 0) {
+          const sharp = window.devicePixelRatio
+          glass.setTransform(sharp, 0, 0, sharp, 0, 0)
+          glass.globalAlpha = frame.picture
+          glass.save()
+          glass.beginPath()
+          glass.roundRect(trip.x, trip.y, trip.width, trip.height, trip.radius)
+          glass.clip()
+          glass.drawImage(picture, trip.x, trip.y, trip.width, trip.height)
+          glass.restore()
+        }
+
+        const { fill } = frame
+        wobbleSpeed += (fill - lastFill) * 0.9 - wobble * 0.16
+        wobbleSpeed *= 0.86
+        wobble += wobbleSpeed
+        lastFill = fill
+        const size = Math.min(1, Math.sqrt(fill))
+        const squash = Math.max(-0.35, Math.min(0.35, wobble))
+        pill.style.visibility = fill > 0.004 ? 'visible' : 'hidden'
+        pill.style.transform = `scale(${size * (1 - squash * 0.5)}, ${size * (1 + squash)})`
+        const named = Math.min(1, Math.max(0, (fill - 0.85) / 0.15))
+        name.style.opacity = named
+      }
+
+      function lay(trip, scale) {
+        const sharp = window.devicePixelRatio
+        water.width = trip.screenWidth
+        water.height = trip.screenHeight
+        water.style.width = `${trip.screenWidth}px`
+        water.style.height = `${trip.screenHeight}px`
+        front.width = Math.round(trip.screenWidth * sharp)
+        front.height = Math.round(trip.screenHeight * sharp)
+        front.style.width = `${trip.screenWidth}px`
+        front.style.height = `${trip.screenHeight}px`
+        pill.style.left = `${trip.screenWidth / 2 - 120}px`
+        document.getElementById('melting').setAttribute('stdDeviation', 7 * scale)
+      }
+
+      const painted = () =>
+        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      const rest = (ms) => new Promise((done) => setTimeout(done, ms))
+
+      function play(frames, show) {
+        return new Promise((done) => {
+          let began
+          let drawn = 0
+          const step = (now) => {
+            began ??= now
+            const at = Math.min(frames.length - 1, Math.floor((now - began) / TICK))
+            if (at !== drawn) show(frames[at])
+            drawn = at
+            if (at >= frames.length - 1) done()
+            else requestAnimationFrame(step)
+          }
+          requestAnimationFrame(step)
+        })
+      }
+
+      // Called by the program, with where the window is on the screen.
+      async function fly(trip) {
+        const { invoke } = window.__TAURI__.core
+        let picture = null
+        if (trip.way === 'up') {
+          const bytes = await invoke('water_picture')
+          picture = document.createElement('canvas')
+          picture.width = trip.pictureWidth
+          picture.height = trip.pictureHeight
+          const pixels = new ImageData(
+            new Uint8ClampedArray(bytes),
+            trip.pictureWidth,
+            trip.pictureHeight,
+          )
+          picture.getContext('2d').putImageData(pixels, 0, 0)
+        }
+
+        const up = flightUp(trip)
+        const frames = trip.way === 'up' ? up.frames : up.frames.slice().reverse()
+        const show = (frame) => paint(frame, trip, up.scale, picture)
+
+        lay(trip, up.scale)
+        stage.style.transition = ''
+        stage.style.opacity = 1
+        wobble = 0
+        wobbleSpeed = 0
+        lastFill = frames[0].fill
+        show(frames[0])
+        stage.style.visibility = 'visible'
+        // Only once it is on screen may what it covers be hidden.
+        await painted()
+        await invoke('water_start')
+        await play(frames, show)
+        await invoke('water_land')
+        await rest(120)
+        if (trip.way === 'down') {
+          // The water clears to show the real window underneath.
+          stage.style.transition = 'opacity 160ms ease-out'
+          stage.style.opacity = 0
+          await rest(180)
+        }
+        stage.style.visibility = 'hidden'
+        // The picture of the window is not kept.
+        front.width = 0
+        picture = null
+        await painted()
+        await invoke('water_done')
+      }
+    </script>
+  </body>
+</html>

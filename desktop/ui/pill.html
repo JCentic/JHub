@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>JCentic Hub pill</title>
+    <link rel="stylesheet" href="pill.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        user-select: none;
+      }
+      /* It only holds the filter. In the page flow it would push the pill down. */
+      body > svg {
+        position: absolute;
+      }
+      button {
+        display: block;
+        margin: 0 auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+      /* It hangs from the top edge of the screen and swells a little on hover. */
+      .pill {
+        transform-origin: 50% 0;
+        transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      button:hover .pill {
+        transform: scale(1.2);
+      }
+      .long,
+      button:hover .short {
+        display: none;
+      }
+      button:hover .long {
+        display: inline;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pill {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" aria-hidden="true">
+      <filter id="goo">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
+        <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" />
+      </filter>
+    </svg>
+    <!-- It shows no task text, because it can be seen without the PIN. -->
+    <button aria-label="Open JCentic Hub">
+      <span class="pill">
+        <span class="goo">
+          <i class="base"></i><i class="bulb left"></i><i class="bulb right"></i>
+          <i class="drip left"></i><i class="drip right"></i><i class="core"></i>
+        </span>
+        <span class="name"><span class="short">JHub</span><span class="long">JCentic Hub</span></span>
+      </span>
+    </button>
+    <script>
+      document
+        .querySelector('button')
+        .addEventListener('click', () => window.__TAURI__.core.invoke('open_main'))
+      document.addEventListener('contextmenu', (event) => event.preventDefault())
+    </script>
+  </body>
+</html>

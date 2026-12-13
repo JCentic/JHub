@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>JCentic Hub</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        gap: 8px;
+        text-align: center;
+        background: #0d0e14;
+        color: #f7f8fc;
+        font: 14px 'Segoe UI Variable', 'Segoe UI', sans-serif;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+      }
+      p {
+        margin: 0;
+        color: #9da1b3;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>JCentic Hub</h1>
+    <p role="status" id="status">Starting...</p>
+    <script>
+      // Shown only until the server answers, such as just after Windows starts.
+      const SERVER = 'http://localhost:8000'
+      let tries = 0
+
+      async function open() {
+        try {
+          // Only whether it answers matters, so the reply is not read.
+          await fetch(`${SERVER}/api/health`, { mode: 'no-cors', cache: 'no-store' })
+          location.replace(SERVER)
+        } catch {
+          tries += 1
+          if (tries > 10) {
+            document.getElementById('status').textContent =
+              'Still waiting for the server. Check that the JCentic Hub task is running.'
+          }
+          setTimeout(open, 1000)
+        }
+      }
+
+      open()
+    </script>
+  </body>
+</html>
