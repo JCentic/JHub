@@ -15,7 +15,7 @@ Then open http://localhost:8000. It starts by itself each time you sign in.
 
 | To | Run |
 |---|---|
-| Use a new version | `npm run build` in `frontend`, then `Stop-ScheduledTask 'JCentic Hub'` and `Start-ScheduledTask 'JCentic Hub'` |
+| Update to the latest `main` | `.\scripts\update.ps1` |
 | Reset a forgotten PIN | `uv run python -m app.reset_pin` in `backend` |
 | Stop starting with Windows | `.\scripts\uninstall-startup.ps1` |
 
