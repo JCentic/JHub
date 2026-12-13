@@ -1,5 +1,6 @@
 {
   "productName": "JCentic Hub",
+  "mainBinaryName": "JCentic Hub",
   "version": "0.1.0",
   "identifier": "com.jcentic.hub",
   "build": {
@@ -16,7 +17,8 @@
         "minWidth": 420,
         "minHeight": 560,
         "center": true,
-        "dragDropEnabled": false
+        "dragDropEnabled": false,
+        "visible": false
       },
       {
         "label": "pill",

@@ -7,11 +7,14 @@ mod fly;
 mod picture;
 mod tray;
 
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, PhysicalPosition, Window, WindowEvent};
 
 const MAIN: &str = "main";
 const PILL: &str = "pill";
 const WATER: &str = "water";
+/// Given at sign-in, to start in the tray with no window.
+const HIDDEN: &str = "--hidden";
 
 /// Puts the pill at the top center of the main screen and shows it.
 fn show_pill(app: &AppHandle) -> tauri::Result<()> {
@@ -84,7 +87,18 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
 }
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // One copy at a time, so there is only one icon by the clock. It goes first,
+    // so a second copy ends before making anything. Not while developing, or
+    // `npm run dev` would hand over to the everyday copy and end.
+    #[cfg(not(debug_assertions))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _| {
+        if !args.iter().any(|arg| arg == HIDDEN) {
+            tray::show(app);
+        }
+    }));
+
+    builder
         .invoke_handler(tauri::generate_handler![
             open_main,
             fly::water_picture,
@@ -93,9 +107,22 @@ fn main() {
             fly::water_done
         ])
         .on_window_event(on_window_event)
+        .on_page_load(|webview, payload| {
+            if webview.label() == MAIN && payload.event() == PageLoadEvent::Finished {
+                if let Err(error) = tray::page_loaded(webview.app_handle()) {
+                    eprintln!("The screens could not be covered: {error}");
+                }
+            }
+        })
         .setup(|app| {
             fly::watch_minimize(app.handle())?;
             tray::add(app.handle())?;
+            if std::env::args().any(|arg| arg == HIDDEN) {
+                tray::start_hidden();
+            } else if let Some(main) = app.get_webview_window(MAIN) {
+                main.show()?;
+                main.set_focus()?;
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

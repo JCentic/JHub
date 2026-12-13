@@ -11,7 +11,7 @@ use tauri::{AppHandle, Manager};
 const OPEN: &str = "open";
 const QUIT: &str = "quit";
 
-/// Set by X, so that opening JCentic Hub again starts with the loading screen.
+/// Set while put away, so that opening JCentic Hub starts with the loading screen.
 static CLOSED: AtomicBool = AtomicBool::new(false);
 /// Tells one closing from the next, so an earlier one cannot hide the window.
 static CLOSINGS: AtomicU64 = AtomicU64::new(0);
@@ -49,6 +49,20 @@ pub fn close(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Starts as if already closed, so the first opening has the loading screen.
+pub fn start_hidden() {
+    CLOSED.store(true, Ordering::SeqCst);
+}
+
+/// Screens that load while put away wait at the loading screen, so they are not
+/// seen for a moment when the window first appears.
+pub fn page_loaded(app: &AppHandle) -> tauri::Result<()> {
+    if CLOSED.load(Ordering::SeqCst) {
+        tell_screens(app, "jhub-close")?;
+    }
+    Ok(())
+}
+
 /// Adds the icon. A left click opens the app, and a right click shows the menu.
 pub fn add(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, OPEN, "Open JCentic Hub", true, None::<&str>)?;
@@ -83,7 +97,7 @@ pub fn add(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// The same as clicking the pill, so water that flew up pours back down.
-fn show(app: &AppHandle) {
+pub fn show(app: &AppHandle) {
     if CLOSED.swap(false, Ordering::SeqCst) {
         if let Err(error) = tell_screens(app, "jhub-reopen") {
             eprintln!("The loading screen could not be started: {error}");
