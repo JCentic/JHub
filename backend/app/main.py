@@ -7,6 +7,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from app.core.auth.dependencies import require_login
 from app.core.auth.router import router as auth_router
 from app.core.health import router as health_router
+from app.core.profile.router import router as profile_router
 from app.core.xp.router import router as xp_router
 from app.modules import MODULES
 
@@ -24,9 +25,10 @@ def create_app(
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
     app.include_router(health_router, prefix="/api")
     app.include_router(auth_router, prefix="/api/v1")
-    app.include_router(
-        xp_router, prefix="/api/v1", dependencies=[Depends(require_login)]
-    )
+    for core_router in (xp_router, profile_router):
+        app.include_router(
+            core_router, prefix="/api/v1", dependencies=[Depends(require_login)]
+        )
     # Every tool needs a signed-in request, so a new one is protected by default.
     for module in modules:
         app.include_router(
