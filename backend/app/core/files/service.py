@@ -3,6 +3,7 @@
 The name on disk is random, so a name sent by the browser never becomes a path.
 """
 
+from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
@@ -41,6 +42,29 @@ def get(
     if row is None or (row.module, row.item_id) != (module, item_id):
         return None
     return row if (row.deleted_at is not None) == deleted else None
+
+
+def trashed(session: Session, module: str) -> list[StoredFile]:
+    query = select(StoredFile).where(
+        StoredFile.module == module, StoredFile.deleted_at.is_not(None)
+    )
+    return list(session.scalars(query))
+
+
+def every_file(session: Session, module: str, item_id: int) -> list[StoredFile]:
+    """All files of one item, trashed ones too."""
+    query = select(StoredFile).where(
+        StoredFile.module == module, StoredFile.item_id == item_id
+    )
+    return list(session.scalars(query))
+
+
+def unlink(folder: Path, names: list[str]) -> None:
+    """Remove from disk. Call after the rows are gone and committed."""
+    for name in names:
+        # A file another program has open is left behind, not an error.
+        with suppress(OSError):
+            (folder / name).unlink(missing_ok=True)
 
 
 def add(
@@ -88,8 +112,7 @@ def replace(
         session.delete(row)
     session.commit()
     # Only after the commit, so a failure never loses the file still in use.
-    for row in old:
-        (folder / row.stored_name).unlink(missing_ok=True)
+    unlink(folder, [row.stored_name for row in old])
     return new
 
 
