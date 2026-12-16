@@ -6,7 +6,7 @@ import ConfirmDialog from '../../core/ConfirmDialog.vue'
 import { loadXp, xpGain } from '../../core/xp'
 import * as api from './api'
 import { downloadFile } from './download'
-import { length, when } from './details'
+import { when } from './details'
 import { reason, reasonColor } from './format'
 import { notice } from './notice'
 import { saveTask } from './save'
@@ -25,10 +25,9 @@ const editing = ref(false)
 const deleting = ref(false)
 
 const facts = computed(() => {
-  const { estimate_minutes, difficulty, tag, xp } = task.value
+  const { difficulty, tag, xp } = task.value
   return [
     ['Due', when(task.value)],
-    ['Time needed', length(estimate_minutes)],
     ['Difficulty', difficulty[0].toUpperCase() + difficulty.slice(1)],
     ['Worth', xpGain(xp) ? `+${xpGain(xp)} XP` : 'No XP left today'],
     ...(tag ? [['Tag', tag]] : []),

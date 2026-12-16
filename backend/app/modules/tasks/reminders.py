@@ -9,7 +9,11 @@ from app.modules.tasks import service
 
 NAME = service.MODULE
 # How long before the due time each reminder comes.
-BEFORE = {"day": timedelta(days=1), "hours": timedelta(hours=5)}
+BEFORE = {
+    "day": timedelta(days=1),
+    "hours": timedelta(hours=3),
+    "soon": timedelta(minutes=30),
+}
 # A task with a date but no time counts as due then.
 NO_TIME = time(18)
 

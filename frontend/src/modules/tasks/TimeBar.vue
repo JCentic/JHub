@@ -1,7 +1,7 @@
-<!-- How much of the free time a task needs. -->
+<!-- A countdown: it fills over the last day before the deadline, like the alarms. -->
 <script setup>
-import { computed } from 'vue'
-import { hours } from './format'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { countdown } from './countdown'
 
 const props = defineProps({
   task: { type: Object, required: true },
@@ -11,28 +11,14 @@ const props = defineProps({
   grow: { type: Boolean, default: false },
 })
 
-const bar = computed(() => {
-  const { needed_hours: needed, free_hours: free, group, due_date } = props.task
-  if (group === 'overdue') {
-    return { share: 1, color: 'var(--danger)', text: props.big ? '' : 'Overdue' }
-  }
-  if (free !== null) {
-    const short = needed - free
-    const over = short > 0
-    let text = `${hours(needed)} of ${hours(free)}`
-    if (props.big) {
-      text = `Needs ${hours(needed)}, you have ${hours(free)}`
-      if (over) text += `. ${hours(short)} short`
-    }
-    return {
-      share: free ? Math.min(needed / free, 1) : 1,
-      color: over ? 'var(--warning)' : 'var(--accent)',
-      text,
-    }
-  }
-  // Due today, or no date: there is nothing to compare with.
-  return { share: null, text: due_date ? `Needs ${hours(needed)}` : 'No deadline' }
+const now = ref(new Date())
+let timer
+onMounted(() => {
+  timer = setInterval(() => (now.value = new Date()), 30_000)
 })
+onUnmounted(() => clearInterval(timer))
+
+const bar = computed(() => countdown(props.task, now.value))
 </script>
 
 <template>
@@ -44,7 +30,7 @@ const bar = computed(() => {
         :style="{ width: `${bar.share * 100}%`, background: bar.color }"
       ></div>
     </div>
-    <span v-if="bar.text" class="text">{{ bar.text }}</span>
+    <span class="text">{{ bar.text }}</span>
   </div>
 </template>
 

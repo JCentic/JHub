@@ -11,14 +11,11 @@ const props = defineProps({
 })
 const emit = defineEmits(['close', 'remove'])
 
-const estimate = props.task?.estimate_minutes ?? 0
 const form = reactive({
   title: props.task?.title ?? '',
   due_date: props.task?.due_date ?? '',
   due_time: props.task?.due_time?.slice(0, 5) ?? '',
   difficulty: props.task?.difficulty ?? 'medium',
-  hours: estimate ? Math.floor(estimate / 60) : '',
-  minutes: estimate ? estimate % 60 : '',
   tag: props.task?.tag ?? '',
   description: props.task?.description ?? '',
 })
@@ -31,13 +28,11 @@ const dialog = useTemplateRef('dialog')
 async function submit() {
   busy.value = true
   error.value = ''
-  const total = Number(form.hours || 0) * 60 + Number(form.minutes || 0)
   try {
     const data = {
       title: form.title,
       difficulty: form.difficulty,
       description: form.description,
-      estimate_minutes: total || null,
       tag: form.tag.trim() || null,
       due_date: form.due_date || null,
       due_time: form.due_date && form.due_time ? form.due_time : null,
@@ -85,20 +80,6 @@ onMounted(() => dialog.value.showModal())
           <option value="hard">Hard</option>
         </select>
       </label>
-      <fieldset aria-describedby="time-hint">
-        <legend>How long will it take?</legend>
-        <p id="time-hint">Your work time, not the deadline. Left blank, it counts as 1 hour.</p>
-        <div class="pair">
-          <label>
-            Hours
-            <input v-model="form.hours" type="number" min="0" max="999" />
-          </label>
-          <label>
-            Minutes
-            <input v-model="form.minutes" type="number" min="0" max="59" />
-          </label>
-        </div>
-      </fieldset>
       <label>
         Tag
         <input v-model="form.tag" maxlength="50" />
@@ -137,23 +118,6 @@ onMounted(() => dialog.value.showModal())
 form {
   display: grid;
   gap: 12px;
-}
-
-fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-legend {
-  padding: 0;
-  font-weight: 600;
-}
-
-fieldset p {
-  margin: 0 0 8px;
-  font-size: 12px;
-  color: var(--muted);
 }
 
 .pair {

@@ -4,7 +4,6 @@ import { RouterLink, useRouter } from 'vue-router'
 import { justUnlocked } from '../../core/session'
 import { loadXp } from '../../core/xp'
 import * as api from './api'
-import FreeTime from './FreeTime.vue'
 import LevelBar from './LevelBar.vue'
 import NextTask from './NextTask.vue'
 import { notice } from './notice'
@@ -36,9 +35,7 @@ const router = useRouter()
 const open = (task) => router.push({ name: 'task', params: { id: task.id } })
 
 const shown = computed(() =>
-  props.todayOnly
-    ? tasks.value.filter((task) => URGENT.includes(task.group) || task.warning)
-    : tasks.value,
+  props.todayOnly ? tasks.value.filter((task) => URGENT.includes(task.group)) : tasks.value,
 )
 const next = computed(() => shown.value[0])
 const rest = computed(() => shown.value.slice(1))
@@ -166,7 +163,7 @@ onUnmounted(() => {
     <header>
       <div>
         <h1>To-do list</h1>
-        <p class="sub">{{ today }}. <FreeTime @changed="load" /></p>
+        <p class="sub">{{ today }}</p>
       </div>
       <button class="pill pill-primary" title="Press N" @click="add(true)">
         Add a task <kbd aria-hidden="true">N</kbd>

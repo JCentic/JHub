@@ -52,14 +52,12 @@ def test_a_new_player_starts_at_level_one(api):
 @pytest.mark.parametrize(
     ("fields", "worth"),
     [
-        ({"estimate_minutes": 120}, 50),
-        ({"estimate_minutes": 120, "difficulty": "easy"}, 40),
-        ({"estimate_minutes": 120, "difficulty": "hard"}, 60),
-        ({"estimate_minutes": 1}, 10),
-        ({"estimate_minutes": 6000}, 120),
+        ({}, 25),
+        ({"difficulty": "easy"}, 20),
+        ({"difficulty": "hard"}, 30),
     ],
 )
-def test_finishing_earns_xp_for_the_time_needed(api, fields, worth):
+def test_finishing_earns_xp_for_the_difficulty(api, fields, worth):
     task_id = add(api, **fields)
     assert api.get(TASKS).json()[0]["xp"] == worth
 
@@ -69,16 +67,16 @@ def test_finishing_earns_xp_for_the_time_needed(api, fields, worth):
 
 
 def test_finishing_twice_earns_once(api):
-    task_id = add(api, estimate_minutes=120)
+    task_id = add(api)
 
     finish(api, task_id)
     finish(api, task_id)
 
-    assert total(api) == 50
+    assert total(api) == 25
 
 
 def test_reopening_takes_the_xp_back(api):
-    task_id = add(api, estimate_minutes=120)
+    task_id = add(api)
     finish(api, task_id)
 
     reopen(api, task_id)
@@ -88,24 +86,24 @@ def test_reopening_takes_the_xp_back(api):
 
 
 def test_deleting_a_finished_task_keeps_its_xp(api):
-    task_id = add(api, estimate_minutes=120)
+    task_id = add(api)
     finish(api, task_id)
 
     assert api.delete(f"{TASKS}/{task_id}").status_code == 204
 
-    assert total(api) == 50
+    assert total(api) == 25
 
 
 def test_a_day_earns_at_most_the_limit(api):
-    ids = [add(api, estimate_minutes=6000) for _ in range(4)]
+    ids = [add(api, difficulty="hard") for _ in range(11)]
     for task_id in ids:
         finish(api, task_id)
 
     assert total(api) == 300
     assert api.get("/api/v1/xp").json()["left_today"] == 0
 
-    # The fourth earned nothing, so reopening it takes nothing away.
-    reopen(api, ids[3])
+    # The last one earned nothing, so reopening it takes nothing away.
+    reopen(api, ids[-1])
     assert total(api) == 300
 
 

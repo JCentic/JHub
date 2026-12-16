@@ -15,6 +15,7 @@ class Task(Base):
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text, default="")
     difficulty: Mapped[str] = mapped_column(String(10), default="medium")
+    # No longer used. Kept so old data and the database stay as they are.
     estimate_minutes: Mapped[int | None]
     tag: Mapped[str | None] = mapped_column(String(50))
     due_date: Mapped[date | None]

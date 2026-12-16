@@ -15,8 +15,6 @@ from app.modules.tasks.schemas import (
     FileReply,
     PinRequest,
     RankedTaskReply,
-    RankingSettings,
-    RankingSettingsUpdate,
     TaskCreate,
     TaskReply,
     TaskUpdate,
@@ -43,11 +41,7 @@ def list_tasks(session: SessionDep, done: bool = False):
             **TaskReply.model_validate(item.task).model_dump(),
             group=item.group,
             why=item.why,
-            score=item.score,
-            warning=item.warning,
             xp=item.xp,
-            needed_hours=item.needed_hours,
-            free_hours=item.free_hours,
         )
         for item in service.list_ranked(session, local_now())
     ]
@@ -62,18 +56,6 @@ def create_task(body: TaskCreate, session: SessionDep):
 
 
 # Fixed words must come before /{task_id}, or they would be read as an id.
-@router.get("/settings")
-def get_settings(session: SessionDep) -> RankingSettings:
-    return service.load_settings(session)
-
-
-@router.patch("/settings")
-def change_settings(
-    body: RankingSettingsUpdate, session: SessionDep
-) -> RankingSettings:
-    return service.change_settings(session, body)
-
-
 @router.get("/trash", response_model=list[TaskReply])
 def list_deleted(session: SessionDep):
     return service.list_deleted(session)

@@ -40,17 +40,24 @@ def check(session, shown, when: datetime) -> None:
     )
 
 
-def test_a_day_before_and_five_hours_before(session, shown):
+def test_a_day_three_hours_and_half_an_hour_before(session, shown):
     add(session)
 
     check(session, shown, datetime(2026, 3, 9, 16, 59))
     assert shown == []
 
     check(session, shown, datetime(2026, 3, 9, 17, 0))
-    check(session, shown, datetime(2026, 3, 10, 12, 0))
+    check(session, shown, datetime(2026, 3, 10, 13, 59))
+    assert len(shown) == 1
+
+    check(session, shown, datetime(2026, 3, 10, 14, 0))
+    check(session, shown, datetime(2026, 3, 10, 16, 29))
+    assert len(shown) == 2
+
+    check(session, shown, datetime(2026, 3, 10, 16, 30))
 
     message = "Due Tuesday, March 10 at 5 PM"
-    assert shown == [("Report", message), ("Report", message)]
+    assert shown == [("Report", message)] * 3
 
 
 def test_a_reminder_is_sent_once(session, shown):
