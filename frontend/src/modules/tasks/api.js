@@ -4,8 +4,6 @@ import { request, requestFile } from '../../core/api'
 const TASKS = '/api/v1/tasks'
 
 export const listTasks = () => request('GET', TASKS)
-export const getSettings = () => request('GET', `${TASKS}/settings`)
-export const changeSettings = (data) => request('PATCH', `${TASKS}/settings`, data)
 export const createTask = (data) => request('POST', TASKS, data)
 export const updateTask = (id, data) => request('PATCH', `${TASKS}/${id}`, data)
 export const finishTask = (id) => request('POST', `${TASKS}/${id}/finish`)

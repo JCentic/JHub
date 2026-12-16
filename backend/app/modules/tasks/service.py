@@ -9,16 +9,10 @@ from sqlalchemy.orm import Session
 from app.core.files import service as files
 from app.core.files.models import StoredFile
 from app.core.files.types import document_type
-from app.core.settings.service import get_settings, save_settings
 from app.core.xp import service as xp
 from app.modules.tasks.models import Task
 from app.modules.tasks.ranking import Ranked, rank, xp_for
-from app.modules.tasks.schemas import (
-    RankingSettings,
-    RankingSettingsUpdate,
-    TaskCreate,
-    TaskUpdate,
-)
+from app.modules.tasks.schemas import TaskCreate, TaskUpdate
 
 MODULE = "tasks"
 
@@ -53,16 +47,7 @@ def list_tasks(session: Session, *, done: bool) -> list[Task]:
 def list_ranked(session: Session, now: datetime) -> list[Ranked]:
     """Open tasks, the one to do next first. `now` is local time."""
     open_tasks = list_tasks(session, done=False)
-    return rank(open_tasks, load_settings(session), now)
-
-
-def load_settings(session: Session) -> RankingSettings:
-    return RankingSettings(**get_settings(session, MODULE))
-
-
-def change_settings(session: Session, data: RankingSettingsUpdate) -> RankingSettings:
-    save_settings(session, MODULE, data.model_dump(exclude_unset=True))
-    return load_settings(session)
+    return rank(open_tasks, now)
 
 
 def pin_task(session: Session, task_id: int, position: int | None) -> Task:
@@ -151,8 +136,7 @@ def finish_task(session: Session, task_id: int, now: datetime, today: date) -> T
     task = get_task(session, task_id)
     if task.completed_at is None:
         task.completed_at = now
-        worth = xp_for(task, load_settings(session))
-        xp.give(session, MODULE, task.id, worth, today)
+        xp.give(session, MODULE, task.id, xp_for(task), today)
         session.commit()
     return task
 

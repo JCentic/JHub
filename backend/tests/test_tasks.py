@@ -30,7 +30,6 @@ def test_new_task_gets_defaults(api):
 
     assert task["difficulty"] == "medium"
     assert task["description"] == ""
-    assert task["estimate_minutes"] is None
     assert task["completed_at"] is None
 
 
@@ -38,7 +37,6 @@ def test_all_fields_are_saved(api):
     fields = {
         "description": 'Use "APA" style & add sources',
         "difficulty": "hard",
-        "estimate_minutes": 600,
         "tag": "school",
         "due_date": "2026-03-10",
         "due_time": "17:00:00",
@@ -56,8 +54,7 @@ def test_all_fields_are_saved(api):
         {"title": "   "},
         {"title": "x" * 201},
         {"difficulty": "extreme"},
-        {"estimate_minutes": 0},
-        {"estimate_minutes": -5},
+        {"estimate_minutes": 30},
         {"due_time": "17:00:00"},
         {"due_date": "2026-03-10", "due_time": "17:00:00+08:00"},
         {"dificulty": "hard"},
@@ -78,13 +75,13 @@ def test_list_is_ordered_by_due_date_with_undated_last(api):
 
 
 def test_edit_changes_only_what_is_sent(api):
-    task = add(api, tag="school", estimate_minutes=30)
+    task = add(api, tag="school", description="notes")
 
     response = api.patch(f"{URL}/{task['id']}", json={"title": "Essay"})
 
     assert response.json()["title"] == "Essay"
     assert response.json()["tag"] == "school"
-    assert response.json()["estimate_minutes"] == 30
+    assert response.json()["description"] == "notes"
 
 
 def test_title_cannot_be_emptied(api):
@@ -198,25 +195,3 @@ def test_a_restored_task_keeps_its_pin(api):
     api.post(f"{URL}/{second['id']}/restore")
 
     assert titles(api) == ["b", "a"]
-
-
-def test_free_hours_can_be_changed(api):
-    response = api.patch(f"{URL}/settings", json={"free_hours_weekday": 2})
-
-    assert response.json()["free_hours_weekday"] == 2
-    assert response.json()["free_hours_weekend"] == 5
-    assert api.get(f"{URL}/settings").json() == response.json()
-
-
-@pytest.mark.parametrize(
-    "body",
-    [
-        {"free_hours_weekday": -1},
-        {"free_hours_weekend": 25},
-        {"multiplier_hard": 0},
-        {"free_hours_weekday": None},
-        {"free_hours": 3},
-    ],
-)
-def test_bad_settings_are_refused(api, body):
-    assert api.patch(f"{URL}/settings", json=body).status_code == 422
