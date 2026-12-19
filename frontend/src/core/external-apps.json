@@ -1,0 +1,10 @@
+[
+  {
+    "id": "skill-book",
+    "name": "Skill Book",
+    "color": "#8a5a2b",
+    "icon": "M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1zM12 6v13",
+    "folder": "../SkillBook",
+    "serve": ["css", "js"]
+  }
+]

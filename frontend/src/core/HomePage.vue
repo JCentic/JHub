@@ -3,6 +3,7 @@
 import { computed, onMounted, reactive } from 'vue'
 import { RouterLink } from 'vue-router'
 import { clockText, useClock } from './clock'
+import { externalApps } from './external'
 import { from } from './launch'
 import { lock } from './lock'
 import { arriving, replay } from './preloader'
@@ -28,7 +29,7 @@ const SYSTEM = [
     color: '#4a4e63',
   },
 ]
-const apps = computed(() => [...props.tools, ...SYSTEM])
+const apps = computed(() => [...props.tools, ...externalApps, ...SYSTEM])
 const badges = reactive({})
 // Decided once, so coming back from an app does not replay it.
 const arrive = arriving.value

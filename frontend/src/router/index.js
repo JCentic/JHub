@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { externalRoutes } from '../core/external'
 import HomePage from '../core/HomePage.vue'
 import { followRoutes } from '../core/launch'
 import SettingsPage from '../core/SettingsPage.vue'
@@ -10,6 +11,7 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomePage, props: { tools } },
     ...routes,
+    ...externalRoutes,
     { path: '/trash', name: 'trash', component: TrashPage },
     { path: '/settings', name: 'settings', component: SettingsPage, props: { tools } },
     { path: '/:rest(.*)', redirect: '/' },
