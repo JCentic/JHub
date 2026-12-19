@@ -7,6 +7,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from app.core.auth.dependencies import require_login
 from app.core.auth.router import router as auth_router
 from app.core.errors import add_error_ids
+from app.core.external import add_external_apps, read_apps
 from app.core.health import router as health_router
 from app.core.jobs import lifespan
 from app.core.pages import add_fresh_pages
@@ -27,6 +28,7 @@ def create_app(
     frontend_dist: Path = FRONTEND_DIST,
     modules: list[ModuleType] = MODULES,
     docs: bool = True,
+    external_apps: list[dict] | None = None,
 ) -> FastAPI:
     # The API pages are for development. Daily use turns them off.
     hidden = {} if docs else {"docs_url": None, "redoc_url": None, "openapi_url": None}
@@ -48,6 +50,8 @@ def create_app(
         app.include_router(
             module.router, prefix="/api/v1", dependencies=[Depends(require_login)]
         )
+
+    add_external_apps(app, read_apps() if external_apps is None else external_apps)
 
     if (frontend_dist / "index.html").is_file():
         app.frontend("/", directory=frontend_dist, fallback="index.html")

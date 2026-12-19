@@ -7,13 +7,15 @@ import RewardPop from './RewardPop.vue'
 defineProps({
   // Where the top left button goes: {to, label}.
   back: { type: Object, required: true },
+  // Fills the window, for an app that brings its own layout.
+  wide: { type: Boolean, default: false },
 })
 
 const now = useClock()
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" :class="{ wide }">
     <header>
       <RouterLink :to="back.to" class="pill back">‹ {{ back.label }}</RouterLink>
       <span class="clock">{{ clockText(now) }}</span>
@@ -31,6 +33,14 @@ const now = useClock()
   max-width: 760px;
   margin: 0 auto;
   padding-bottom: 96px;
+}
+
+.app.wide {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  max-width: none;
+  padding-bottom: 0;
 }
 
 header {

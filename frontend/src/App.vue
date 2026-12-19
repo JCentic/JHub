@@ -19,6 +19,7 @@ const HOME = { to: '/', label: 'Home' }
         v-else
         key="app"
         :back="route.meta.back ?? HOME"
+        :wide="route.meta.wide"
         :style="{ transformOrigin: launch.origin }"
       >
         <component :is="Component" />
